@@ -172,7 +172,11 @@ function mechanics() {
   g = fresh(); g.players[1].field = [F('scrunge_maxi'), F('t_wall')]; ok(!canBlock(g, 1, 0) && canBlock(g, 1, 1), 'Maxi cannot block beside another Character'); g.players[1].field.pop(); ok(canBlock(g, 1, 0), 'Maxi alone can block');
   g = fresh(); g.players[0].field = [F('scrunge_noxx_darmen'), F('t_wall', 3)]; g = apply(g, 0, { type: 'attack', i: 0, m: 0 }); ok(g.players[0].field[1].hp === 6 && g.actions === 7, 'Noxx and D’Armen: Dad Hug costs 2 and heals the others 3');
   g = fresh(); g.players[0].field = [F('t_wall')]; g.players[1].field = [F('t_tank'), F('t_pawn')]; g = apply(apply(g, 0, { type: 'attack', i: 0, m: 0 }), 1, { type: 'defend', i: 0 });
-  ok(g.players[1].field[0].hp === maxHp(CARD.t_tank) - 1 && g.players[1].field[1].hp === 2 && !g.roll.hit, 'power 1 into armour 1: blocked, the blocker still takes 1, nothing spills');
+  ok(g.players[1].field[0].hp === maxHp(CARD.t_tank) && g.players[1].field[1].hp === 2 && !g.roll.hit, 'power 1 into armour 1: fully blocked');
+  CARD.t_wall.moves[0].shieldBreak = true;
+  g = fresh(); g.players[0].field = [F('t_wall')]; g.players[1].field = [F('t_tank'), F('t_pawn')]; g = apply(apply(g, 0, { type: 'attack', i: 0, m: 0 }), 1, { type: 'defend', i: 0 });
+  delete CARD.t_wall.moves[0].shieldBreak;
+  ok(g.players[1].field[0].hp === maxHp(CARD.t_tank) - 1 && g.players[1].field[1].hp === 2 && !g.roll.hit, 'Shield Break: the blocker still takes 1, no effect, nothing spills');
   g = fresh(); g.players[1].field = [F('scrunge_alek')]; g.players[0].hand = ['t_hit']; g = apply(g, 0, { type: 'play', i: 0 });
   ok(moveBlock(g, 0, g.players[0].field[0], 0) === 'Can attack next turn', 'Alek: new enemy Characters cannot attack that turn');
   g = fresh(); g.players[0].field = [F('t_hit')]; g.players[1].field = [F('jimmy_arhakoth', 2)];

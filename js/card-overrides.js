@@ -449,7 +449,9 @@ const OVERRIDES = {
    {
     "name": "Frost Breath",
     "cost": 2,
-    "power": 5
+    "power": 5,
+    "shieldBreak": true,
+    "text": "Shield Break."
    }
   ],
   "hp": 4,
@@ -830,7 +832,33 @@ const OVERRIDES = {
    "x": 3.49,
    "y": 0.26,
    "zoom": 2.34
-  }
+  },
+  "moves": [
+   {
+    "name": "Iron Grip",
+    "cost": 1,
+    "power": 3
+   },
+   {
+    "name": "Solid Strike",
+    "cost": 3,
+    "power": 5,
+    "text": "Shield Break. On a hit, flip a coin. Heads: 1 more HP damage.",
+    "onHit": [
+     [
+      "flip",
+      [
+       [
+        "hp",
+        "target",
+        1
+       ]
+      ]
+     ]
+    ],
+    "shieldBreak": true
+   }
+  ]
  },
  "scrunge_maxi": {
   "cropFull": {
@@ -853,7 +881,9 @@ const OVERRIDES = {
    {
     "name": "Scrung Stare",
     "cost": 2,
-    "power": 4
+    "power": 4,
+    "shieldBreak": true,
+    "text": "Shield Break."
    }
   ]
  },

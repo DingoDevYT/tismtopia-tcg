@@ -40,7 +40,7 @@ const BORE_MAX = 15;
 const HP_SCALE = 1.2;
 const maxHp = c => Math.round(c.hp * HP_SCALE);
 const baseArmor = c => Math.max(0, Math.round((c.def - 10) / 3)) + (c.disadv ? 1 : 0); // Boredom that knocks you out; tools/sim.js tries other values
-const CHIP_MIN = 1; // a blocked hit still does at least this much to the blocker (its extra effect needs real damage)
+const CHIP_MIN = 1; // a Shield Break move still does at least this much to the blocker (its extra effect needs real damage)
 const FIELD_MAX = 3; // Characters on one side of the field
 const HAND_REFILL = 5; // start your turn with an empty hand: draw this many instead of 1
 const DECK_SIZE = 40; // shortcut: the rules don't set a deck size yet, change once decided
@@ -83,8 +83,9 @@ const RULES = [
   ['Draw', `You draw 1 card at the start of your turn, or ${HAND_REFILL} if your hand is empty. There is no hand limit. With an empty deck you gain Boredom instead: 1, then 2, then 3, and so on.`, 'draw', `Empty hand at the start of your turn: draw ${HAND_REFILL}.`],
   ['Characters', `Characters stay on the field and attack with moves. You can have at most ${FIELD_MAX} on your field. Each Character can use one move per turn. Some cannot attack the turn they are played.`, 'character', 'A Character with two moves still only uses one each turn.'],
   ['Attacking', 'Pick a move, then your opponent picks which of their Characters blocks it. No Characters on their side? The full damage goes to their Boredom, except on each player’s first turn, when an empty field can’t be attacked.', 'atk', 'Power 3 into an empty field: they gain 3 Boredom.'],
-  ['Armour', `The blocker takes the move’s power minus its armour (the shield number), but always at least ${CHIP_MIN}. Armour comes from the card, Tough, and some card effects.`, 'def', 'Power 3 against armour 1: the blocker takes 2.'],
-  ['Blocked', `If armour is as big as the power, the hit is blocked: the blocker still takes ${CHIP_MIN}, but the move’s extra effect does not happen and nothing spills over.`, 'block', `Power 2 against armour 2: Blocked, the blocker takes ${CHIP_MIN}.`],
+  ['Armour', 'The blocker takes the move’s power minus its armour (the shield number). Armour comes from the card, Tough, and some card effects.', 'def', 'Power 3 against armour 1: the blocker takes 2.'],
+  ['Blocked', 'If armour is as big as the power, the hit is blocked: no damage, no extra effect, nothing spills over.', 'block', 'Power 2 against armour 2: Blocked.'],
+  ['Shield Break', `A move with Shield Break always does at least ${CHIP_MIN} damage to the blocker, even when armour would block it. Its extra effect still needs a real hit.`, 'block', `Shield Break, power 2 against armour 3: the blocker takes ${CHIP_MIN}.`],
   ['Overkill', 'A Character at 0 HP leaves the field. Leftover damage spills to their next Character (its armour counts too), and what is left after the whole field goes to Boredom.', 'spill', 'Power 5 hits a 2 HP Character with armour 1: it takes 2, and 2 more spills to the next one.'],
   ['Boredom', 'Boredom is your health. It rises from spill-over, direct hits and card effects. The meter turns to warning colours at 7.', 'bore', 'At 7 or more, be careful.'],
   ['Creativity', 'You gain +1 every turn, up to your Captain’s Super cost, so a full bar means the Super is ready. Cards can add or remove it. Landing hits does not change it.', 'goof', 'Start of your turn: 3 becomes 4.'],
