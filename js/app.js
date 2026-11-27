@@ -894,7 +894,7 @@ const ACTS = {
     if (!['hp', 'turns', 'adjust', 'draw'].includes(a.type)) ui.zoom = ui.sheet = null;
     doAction(a);
   },
-  end() { ui.zoom = ui.sheet = null; doAction({ type: 'end' }); },
+  end() { const n = game.players[me].hand.length - HAND_MAX; if (n > 0) return toast(`Hand limit ${HAND_MAX}: discard ${n} first (tap a card in your hand, then Discard).`); ui.zoom = ui.sheet = null; doAction({ type: 'end' }); },
   defpick(d) { // first tap: the blocker; if damage would spill, the next taps put the other Characters in order (tap a placed one to take it and those after it back)
     const i = Number(d.i), v = defView();
     if (i === ui.defPick) { ui.defPick = null; ui.defOrder = []; return; }

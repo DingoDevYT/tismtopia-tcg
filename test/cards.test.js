@@ -123,7 +123,11 @@ function mechanics() {
   g = fresh(); g.players[0].field = [F('t_wall'), F('t_wall'), F('t_wall')]; g.players[0].hand = ['t_wall'];
   ok((() => { try { apply(g, 0, { type: 'play', i: 0 }); return false; } catch { return true; } })() &&g.players[0].field.length === 3,'a 4th Character cannot be played');
   g = fresh(); g.players[1].hand = []; g.players[1].deck = Array(8).fill('t_wall'); g = apply(g, 0, { type: 'end' });
-  ok(g.players[1].hand.length === 5 && g.players[1].deck.length === 3, 'empty hand at turn start: draw 5');
+  ok(g.players[1].hand.length === 3 && g.players[1].deck.length === 5, 'empty hand at turn start: draw 3');
+  g = fresh(); g.players[0].hand = Array(10).fill('t_wall'); g = apply(g, 0, { type: 'end' });
+  ok(g.players[0].hand.length === 7, 'hand limit: down to 7 at end of turn');
+  g = fresh(); g.players[0].hand = ['item_wifi_password']; g.players[1].hand = ['t_pawn', 't_pawn']; g = apply(g, 0, { type: 'play', i: 0 });
+  ok(g.players[0].hand.join() === 't_pawn' && g.players[1].hand.length === 1, 'Stolen WiFi Password: takes a card from their hand');
   g = fresh(); g.players[1].hand = ['t_wall']; g.players[1].deck = Array(8).fill('t_wall'); g = apply(g, 0, { type: 'end' });
   ok(g.players[1].hand.length === 2, 'a card in hand: the usual 1 draw');
   g = fresh(); g.players[1].hand = []; g.players[1].deck = ['t_wall', 't_wall']; g = apply(g, 0, { type: 'end' });

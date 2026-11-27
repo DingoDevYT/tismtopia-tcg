@@ -147,6 +147,12 @@ function apply(s0, p, a, rng = Math.random) {
         say(`${c.name}: your other Characters heal ${a1} HP.`);
         continue;
       }
+      if (what === 'steal') { // ['steal', n]: take n random cards from the opponent's hand into yours
+        const from = s.players[1 - pi], to = s.players[pi]; let got = 0;
+        for (let k = 0; k < a1 && from.hand.length; k++, got++) { to.hand.push(from.hand.splice(Math.floor(rng() * from.hand.length), 1)[0]); ev({ k: 'draw', p: pi }); }
+        say(got ? `${c.name}: ${to.name} steals ${got} card${got > 1 ? 's' : ''} from ${from.name}'s hand.` : `${c.name}: ${from.name} has no cards to steal.`);
+        continue;
+      }
       if (what === 'sac') { const f = ctx.self && s.players[ctx.self.p].field[ctx.self.i]; if (f) { f.hp = 0; f.sac = true; } continue; }
       const ti = a1 === 'opp' ? 1 - pi : pi, t = s.players[ti];
       if (what === 'purge') { for (let k = 0; k < a2; k++) { const e = t.effects.findLastIndex(x => CARD[x.id].type === 'evil'); if (e < 0) break; say(`${c.name}: ${CARD[t.effects[e].id].name} was purged.`); ev({ k: 'purge', p: ti, id: t.effects[e].id }); t.effects.splice(e, 1); } continue; }
@@ -312,6 +318,7 @@ function apply(s0, p, a, rng = Math.random) {
     }
     case 'end': {
       if (s.turn !== p) throw new Error('Not your turn.');
+      while (me.hand.length > HAND_MAX) { const j = Math.floor(rng() * me.hand.length); say(`${me.name} discards ${CARD[me.hand[j]].name} (hand limit ${HAND_MAX}).`); me.hand.splice(j, 1); } // people pick their own in the UI first; bots and sims lose random cards
       me.effects = me.effects.filter(e => {
         if (e.turns == null || --e.turns > 0) return true;
         say(`${CARD[e.id].name} wore off.`);

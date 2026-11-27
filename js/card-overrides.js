@@ -425,15 +425,15 @@ const OVERRIDES = {
    },
    {
     "name": "Ace Up Sleeve",
-    "cost": 1,
+    "cost": 2,
     "ability": true,
     "once": true,
-    "text": "+2 Actions. Once per turn.",
+    "text": "+3 Actions. Once per turn.",
     "ops": [
      [
       "actions",
       "me",
-      2
+      3
      ]
     ]
    }
@@ -1255,6 +1255,37 @@ const OVERRIDES = {
  "captain_abby": {
   "goof": 5,
   "text": "Super, 5 Creativity: Roll Out. +2 Actions and clear 2 of your Boredom."
+ },
+ "item_brain_dump": {
+  "cost": 2,
+  "text": "Everyone dumps their ideas in the group chat at 3am. Draw 2 cards.",
+  "onPlay": [
+   [
+    "draw",
+    "me",
+    2
+   ]
+  ]
+ },
+ "item_wifi_password": {
+  "text": "Grim stole it, raccoon style. Take a random card from your opponent’s hand.",
+  "onPlay": [
+   [
+    "steal",
+    1
+   ]
+  ]
+ },
+ "item_u2_flyover": {
+  "cost": 1,
+  "text": "A spy plane passes overhead. +2 Actions this turn.",
+  "onPlay": [
+   [
+    "actions",
+    "me",
+    2
+   ]
+  ]
  }
 };
 for (const c of [...CAPTAINS, ...CARDS]) Object.assign(c, OVERRIDES[c.id] || {});
