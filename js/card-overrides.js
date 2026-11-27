@@ -166,11 +166,11 @@ const OVERRIDES = {
     "name": "Dad Hug",
     "cost": 2,
     "ability": true,
-    "text": "Your other Characters heal 3 HP.",
+    "text": "Your other Characters heal 2 HP.",
     "ops": [
      [
       "healAll",
-      3
+      2
      ]
     ]
    },
@@ -179,7 +179,8 @@ const OVERRIDES = {
     "cost": 2,
     "power": 4
    }
-  ]
+  ],
+  "cost": 2
  },
  "scrunge_robo_cat_girl": {
   "crop": {
@@ -248,7 +249,8 @@ const OVERRIDES = {
     "cost": 3,
     "power": 5
    }
-  ]
+  ],
+  "cost": 1
  },
  "jegg_poinsettia": {
   "moves": [
@@ -297,7 +299,9 @@ const OVERRIDES = {
     "cost": 3,
     "power": 5
    }
-  ]
+  ],
+  "cost": 2,
+  "hp": 4
  },
  "jangle_drow_paladin": {
   "moves": [
@@ -381,7 +385,7 @@ const OVERRIDES = {
    {
     "name": "Grumble",
     "cost": 1,
-    "power": 3
+    "power": 2
    },
    {
     "name": "Cane Whack",
@@ -398,7 +402,9 @@ const OVERRIDES = {
   "mod": {
    "oppSick": 1
   },
-  "text": "House Rules: your opponent’s new Characters can’t attack the turn they’re played."
+  "text": "House Rules: your opponent’s new Characters can’t attack the turn they’re played.",
+  "cost": 2,
+  "hp": 5
  },
  "scrunge_nexus": {
   "cost": 2,
@@ -413,7 +419,7 @@ const OVERRIDES = {
    {
     "name": "Card Toss",
     "cost": 1,
-    "power": 3,
+    "power": 1,
     "text": "On a hit, draw a card.",
     "onHit": [
      [
@@ -437,7 +443,8 @@ const OVERRIDES = {
      ]
     ]
    }
-  ]
+  ],
+  "cost": 2
  },
  "jegg_sapphire": {
   "moves": [
@@ -559,7 +566,8 @@ const OVERRIDES = {
    "x": 50,
    "y": 0,
    "zoom": 1.32
-  }
+  },
+  "cost": 2
  },
  "jegg_aj": {
   "cropFull": {
@@ -663,12 +671,12 @@ const OVERRIDES = {
    {
     "name": "Meme Bark",
     "cost": 1,
-    "power": 3
+    "power": 2
    },
    {
     "name": "Zoomies",
     "cost": 2,
-    "power": 3,
+    "power": 4,
     "text": "On a hit, Jenosu can use a move again this turn.",
     "onHit": [
      [
@@ -676,7 +684,8 @@ const OVERRIDES = {
      ]
     ]
    }
-  ]
+  ],
+  "hp": 3
  },
  "jegg_lyra": {
   "cropFull": {
@@ -1115,7 +1124,7 @@ const OVERRIDES = {
    {
     "name": "Gust Jab",
     "cost": 1,
-    "power": 2,
+    "power": 1,
     "text": "On a hit, +1 Action.",
     "onHit": [
      [
@@ -1130,7 +1139,8 @@ const OVERRIDES = {
     "cost": 2,
     "power": 4
    }
-  ]
+  ],
+  "hp": 3
  },
  "jangle_dizzy": {
   "moves": [

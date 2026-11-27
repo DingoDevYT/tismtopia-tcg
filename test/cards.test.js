@@ -174,7 +174,7 @@ function mechanics() {
   g = fresh(); g.players[0].field = [F('jegg_lyra')]; ok(movePower(g, 0, g.players[0].field[0], CARD.jegg_lyra.moves[1]) === 4, 'Lyra: 4 normally'); g.players[1].bore = 10; ok(movePower(g, 0, g.players[0].field[0], CARD.jegg_lyra.moves[1]) === 7, 'Lyra: 7 at 10 Boredom');
   g = fresh(); g.players[0].field = [F('scrunge_calytrix_and_noli'), F('t_wall'), F('t_wall')]; ok(movePower(g, 0, g.players[0].field[0], CARD.scrunge_calytrix_and_noli.moves[1]) === 4, 'Calytrix: +1 per other Character');
   g = fresh(); g.players[1].field = [F('scrunge_maxi'), F('t_wall')]; ok(!canBlock(g, 1, 0) && canBlock(g, 1, 1), 'Maxi cannot block beside another Character'); g.players[1].field.pop(); ok(canBlock(g, 1, 0), 'Maxi alone can block');
-  g = fresh(); g.players[0].field = [F('scrunge_noxx_darmen'), F('t_wall', 3)]; g = apply(g, 0, { type: 'attack', i: 0, m: 0 }); ok(g.players[0].field[1].hp === 6 && g.actions === 7, 'Noxx and D’Armen: Dad Hug costs 2 and heals the others 3');
+  g = fresh(); g.players[0].field = [F('scrunge_noxx_darmen'), F('t_wall', 3)]; g = apply(g, 0, { type: 'attack', i: 0, m: 0 }); ok(g.players[0].field[1].hp === 5 && g.actions === 7, 'Noxx and D’Armen: Dad Hug costs 2 and heals the others 2');
   g = fresh(); g.players[0].field = [F('t_wall')]; g.players[1].field = [F('t_tank'), F('t_pawn')]; g = apply(apply(g, 0, { type: 'attack', i: 0, m: 0 }), 1, { type: 'defend', i: 0 });
   ok(g.players[1].field[0].hp === maxHp(CARD.t_tank) && g.players[1].field[1].hp === 2 && !g.roll.hit, 'power 1 into armour 1: fully blocked');
   CARD.t_wall.moves[0].shieldBreak = true;
