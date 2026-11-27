@@ -76,6 +76,18 @@ for (const [old, c] of Object.entries(EVIL_SWAP)) {
   CARDS[k] = { ...keep, ...c, ...(typeof OVERRIDES === 'object' && OVERRIDES[c.id]) };
   for (const d of STARTERS) if (d.cards[old]) { d.cards[c.id] = Math.min(3, (d.cards[c.id] || 0) + d.cards[old]); delete d.cards[old]; }
 }
+// Removal Items (co-designer notes, Nov 2026): instants aimed automatically at the opponent's board. New cards go on the end so numbers stay put.
+// shortcut: no art yet (they show the Item icon), and they aim automatically; add a target picker if people want to choose.
+CARDS.push(
+  { id: 'item_pocket_sand', type: 'bit', name: 'Pocket Sand', cost: 1, dur: 1, rarity: 'C', onPlay: [['dmgTo', 'weak', 2]],
+    text: 'Straight to the eyes. 2 damage to your opponent’s Character with the least HP (armour doesn’t help).' },
+  { id: 'item_spring_cleaning', type: 'bit', name: 'Spring Cleaning', cost: 2, dur: 1, rarity: 'U', onPlay: [['purgeItem', 1], ['draw', 'me', 1]],
+    text: 'Out with the old. Remove your opponent’s newest Item in play, then draw a card.' },
+  { id: 'item_ban_hammer', type: 'bit', name: 'Ban Hammer', cost: 3, dur: 1, rarity: 'R', onPlay: [['kill', 'strong']],
+    text: 'A mod has spoken. Destroy your opponent’s Character with the most HP.' },
+  { id: 'item_server_wipe', type: 'bit', name: 'Server Wipe', cost: 4, dur: 1, rarity: 'R', onPlay: [['dmgAll', 3], ['bore', 'opp', 1]],
+    text: 'Someone pressed the wrong button. 3 damage to each of your opponent’s Characters, and opponent +1 Boredom.' },
+);
 const STARTER = STARTERS[0];
 
 const RULES = [

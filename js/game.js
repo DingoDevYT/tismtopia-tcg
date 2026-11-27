@@ -154,6 +154,22 @@ function apply(s0, p, a, rng = Math.random) {
         say(got ? `${c.name}: ${to.name} steals ${got} card${got > 1 ? 's' : ''} from ${from.name}'s hand.` : `${c.name}: ${from.name} has no cards to steal.`);
         continue;
       }
+      // Removal (Items): aimed automatically at the opponent. ['dmgTo', 'weak'|'strong', n]: n damage to their Character with the least/most HP
+      // (armour doesn't help); ['kill', 'strong']: destroy the one with the most HP; ['dmgAll', n]: n damage to each; ['purgeItem', n]: remove their n newest Items.
+      if (what === 'dmgTo' || what === 'kill' || what === 'dmgAll') {
+        const ti = 1 - pi, F = s.players[ti].field, live = F.map((f, j) => j).filter(j => F[j].hp > 0);
+        if (!live.length) { say(`${c.name}: no Characters to hit.`); continue; }
+        const pickJ = (what === 'dmgTo' ? a1 : 'strong') === 'weak' ? live.reduce((a, j) => (F[j].hp < F[a].hp ? j : a)) : live.reduce((a, j) => (F[j].hp > F[a].hp ? j : a));
+        const n = what === 'dmgTo' ? a2 : what === 'dmgAll' ? a1 : Infinity;
+        for (const j of what === 'dmgAll' ? live : [pickJ]) { const name = CARD[F[j].id].name, k0 = Math.min(n, F[j].hp); for (let k = 0; k < k0; k++) hurt(ti, j, true); say(`${c.name}: ${name} ${what === 'kill' ? 'is destroyed' : `-${k0} HP`}.`); }
+        continue;
+      }
+      if (what === 'purgeItem') {
+        const t = s.players[1 - pi]; let n = 0;
+        for (let k = 0; k < a1 && t.effects.length; k++, n++) { const e = t.effects.pop(); say(`${c.name}: ${CARD[e.id].name} was removed.`); ev({ k: 'purge', p: 1 - pi, id: e.id }); }
+        if (!n) say(`${c.name}: no Items to remove.`);
+        continue;
+      }
       if (what === 'sac') { const f = ctx.self && s.players[ctx.self.p].field[ctx.self.i]; if (f) { f.hp = 0; f.sac = true; } continue; }
       const ti = a1 === 'opp' ? 1 - pi : pi, t = s.players[ti];
       if (what === 'purge') { for (let k = 0; k < a2; k++) { const e = t.effects.findLastIndex(x => CARD[x.id].type === 'evil'); if (e < 0) break; say(`${c.name}: ${CARD[t.effects[e].id].name} was purged.`); ev({ k: 'purge', p: ti, id: t.effects[e].id }); t.effects.splice(e, 1); } continue; }
@@ -217,6 +233,7 @@ function apply(s0, p, a, rng = Math.random) {
       else { me.effects.push(c.type === 'bit' ? { id, turns: c.dur, ...(c.uses && { uses: c.uses }), t: s.turnNo } : { id }); ev({ k: 'play', p, zone: 'fx', i: me.effects.length - 1 }); ev({ k: 'cast', p, id }); src = { p, zone: 'effects', i: me.effects.length - 1, id }; }
       say(`${me.name} played ${c.name}.`);
       runOps(p, c.onPlay, c, { src, when: 'play' });
+      cull(opp); cull(me); // removal Items can defeat Characters
       break;
     }
     case 'attack': { // use one of a Character's moves: a.i = field position, a.m = move index

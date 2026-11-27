@@ -133,6 +133,11 @@ function mechanics() {
   g = fresh(); g.turnNo = 11; g.players[1].bank = 5; g = apply(g, 0, { type: 'end' }); ok(g.actions === 6, 'late game: start-of-turn cap 6');
   g = fresh(); g.players[0].hand = ['item_wifi_password']; g.players[1].hand = ['t_pawn', 't_pawn']; g = apply(g, 0, { type: 'play', i: 0 });
   ok(g.players[0].hand.join() === 't_pawn' && g.players[1].hand.length === 1, 'Stolen WiFi Password: takes a card from their hand');
+  const play1 = (id, f1, fx1 = []) => { let h = fresh(); h.players[0].hand = [id]; h.players[1].field = f1; h.players[1].effects = fx1; return apply(h, 0, { type: 'play', i: 0 }); };
+  g = play1('item_pocket_sand', [F('t_tank'), F('t_pawn')]); ok(g.players[1].field.length === 1 && g.players[1].field[0].id === 't_tank', 'Pocket Sand: 2 to the weakest (defeats the pawn)');
+  g = play1('item_ban_hammer', [F('t_pawn'), F('t_tank')]); ok(g.players[1].field.map(f => f.id).join() === 't_pawn', 'Ban Hammer: destroys the one with the most HP');
+  g = play1('item_server_wipe', [F('t_pawn'), F('t_tank')]); ok(g.players[1].field.length === 1 && g.players[1].field[0].hp === maxHp(CARD.t_tank) - 3 && g.players[1].bore === 1, 'Server Wipe: 3 to each, +1 Boredom');
+  g = play1('item_spring_cleaning', [], [{ id: 'item_butter', turns: 2 }, { id: 'item_bee_swarm', turns: 3 }]); ok(g.players[1].effects.map(e => e.id).join() === 'item_butter' && g.players[0].hand.length === 1, 'Spring Cleaning: newest Item gone, draw 1');
   g = fresh(); g.players[1].hand = ['t_wall']; g.players[1].deck = Array(8).fill('t_wall'); g = apply(g, 0, { type: 'end' });
   ok(g.players[1].hand.length === 2, 'a card in hand: the usual 1 draw');
   g = fresh(); g.players[1].hand = []; g.players[1].deck = ['t_wall', 't_wall']; g = apply(g, 0, { type: 'end' });
