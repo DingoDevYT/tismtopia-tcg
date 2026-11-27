@@ -98,7 +98,7 @@ function renderCard(c, o = {}) {
   // Art: art/local/ on the owner's PC, decrypted from assets/ for members elsewhere (js/assets.js); until it's there the placeholder underneath shows.
   // Rainbow cards swap in the repainted art from js/rainbow.js: the cached result straight away, else processed on load (pages without it show the plain art).
   const rbw = /\bv-rainbow\b/.test(cls), rbOn = rbw && typeof RB !== 'undefined', rbUrl = rbOn && RB[c.art];
-  const art = `<span class="ph">${ICON[c.type] || ICON.forever}</span>${c.art ? `<img ${assetSrc(rbUrl || c.art)} alt="" onerror="this.remove()"${rbOn ? ` data-art="${c.art}"${rbUrl ? ' data-rb="1"' : ' onload="rainbowize(this)"'}` : c.type === 'character' && !c.main ? ' onload="tone(this)"' : ''}${cropStyle(/\bv-full\b/.test(cls) ? c.cropFull : c.crop)}>` : ''}`; // full art has its own crop (cropFull; none = cover)
+  const art = c.type === 'terrain' && !c.art ? TSCENE : `<span class="ph">${ICON[c.type] || ICON.forever}</span>${c.art ? `<img ${assetSrc(rbUrl || c.art)} alt="" onerror="this.remove()"${rbOn ? ` data-art="${c.art}"${rbUrl ? ' data-rb="1"' : ' onload="rainbowize(this)"'}` : c.type === 'character' && !c.main ? ' onload="tone(this)"' : ''}${cropStyle(/\bv-full\b/.test(cls) ? c.cropFull : c.crop)}>` : ''}`; // full art has its own crop (cropFull; none = cover)
   // Core numbers sit in one-size chips down the top right: the cost chip ends the title bar, HP (heart) and DEF (shield) stack under it on the art.
   const isChar = c.type === 'character';
   const hpTag = isChar ? `<span class="hp chip${hp < maxHp(c) ? ' hurt' : ''}" title="HP">${ICON.hp}${hp}</span>` : '';
@@ -143,14 +143,17 @@ const finCls = (p, id) => { const f = p?.fin?.[id]; return f && typeof FINISH_CL
 const finCard = (p, id) => (p?.fin?.[id] === 'full' ? { ...CARD[id], crop: null } : CARD[id]);
 function renderField(p, glow = [], who = 'me', stat, slots = 3) {
   const cards = p.field.map((f, i) => renderCard(finCard(p, f.id), { hp: f.hp, ...stat?.(f), cls: 'mini' + finCls(p, f.id) + (glow.includes(i) ? ' glow' : ''), attrs: pick(who, 'field', i) })).join('');
-  return `<div class="field${slots > 3 ? ' f4' : ''}">${cards}${'<div class="slot"></div>'.repeat(Math.max(0, slots - p.field.length))}</div>`;
+  return `<div class="field${slots > 3 ? ' f4' : ''}${p.terrain ? ' has-t' : ''}">${p.terrain ? `<div class="tback" aria-hidden="true">${TSCENE}</div>` : ''}${cards}${'<div class="slot"></div>'.repeat(Math.max(0, slots - p.field.length))}</div>`;
 }
 
 // Active Items/Evils: a pool of small readable cards (desktop); on phones an "Effects" button opens them in a sheet.
-// The Terrain sits first in the pool (tap to read it).
-const terrainCard = p => (p.terrain && CARD[p.terrain] ? renderCard(CARD[p.terrain], { cls: 'mini fxc terrain', attrs: `data-act="zoom" data-id="${p.terrain}" role="button" tabindex="0"` }) : '');
+// Terrain placeholder art until real art exists: two mountains and a sun, two colours.
+const TSCENE = '<span class="tscene"><i class="sun"></i><i class="m1"></i><i class="m2"></i></span>';
+// PC: the Terrain gets its own wide slot above the Items (an outline while empty); phones keep it in the Effects sheet. Tap to read it.
+const terrainSlot = p => { const c = p.terrain && CARD[p.terrain];
+  return c ? `<button class="tslot" data-act="zoom" data-id="${c.id}" aria-label="Terrain: ${esc(c.name)}">${TSCENE}<b>${ICON.forever}${esc(c.name)}</b></button>` : '<div class="tslot empty"><span>Terrain</span></div>'; };
 const renderFx = (p, who = 'me') => { const n = p.effects.length + (p.terrain ? 1 : 0); return `<div class="effects">${n ? `<button class="fx-open" data-act="sheet" data-s="fx:${who}">${ICON.bit}Effects<b>${n}</b></button>` : ''}
-  <div class="fx-pool">${terrainCard(p)}${p.effects.map((e, i) => renderCard(CARD[e.id], { cls: 'mini fxc', turns: e.turns, uses: e.uses, attrs: pick(who, 'fx', i) })).join('')}</div></div>`; };
+  ${terrainSlot(p)}<div class="fx-pool">${p.effects.map((e, i) => renderCard(CARD[e.id], { cls: 'mini fxc', turns: e.turns, uses: e.uses, attrs: pick(who, 'fx', i) })).join('')}</div></div>`; };
 
 // A light fan (at most ±3° and a 5px arc at the ends); CSS splays the cards across the hand's width and overlaps them only when they don't fit.
 // h8 / h10: big hands get smaller cards on phones, so more of each shows.
