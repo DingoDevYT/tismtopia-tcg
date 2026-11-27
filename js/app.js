@@ -217,7 +217,7 @@ function botMove() {
       .filter(x => !moveBlock(g, 1, B.field[x.i], x.m));
     const boost = moves.find(x => x.mv.ability && x.c === 0); // free Action-givers first
     const attacks = moves.filter(x => !x.mv.ability), abil = moves.find(x => x.mv.ability);
-    const spell = B.hand.findIndex(id => CARD[id].type !== 'character' && playCost(g, 1, CARD[id]) <= n);
+    const spell = typeof botSpell === 'function' ? botSpell(g, 1) : B.hand.findIndex(id => CARD[id].type !== 'character' && playCost(g, 1, CARD[id]) <= n); // js/ranked.js: skips useless removal and bad Terrains
     const cap = CARD[B.captain];
     if (boost) a = { type: 'attack', i: boost.i, m: boost.m };
     else if (cap.ability && B.goof >= (cap.goof || 0) && !(cap.once && g.capUsed)) a = { type: 'ability', i: -1 };

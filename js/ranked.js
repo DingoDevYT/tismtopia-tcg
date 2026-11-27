@@ -54,7 +54,7 @@ const rkBest = (list, score) => list.reduce((b, x) => (score(x) > score(b) ? x :
 // Board score from p's side (the same weights as tools/sim.js).
 function rkVal(s, p) {
   if (s.phase === 'over') return s.winner === p ? 1e6 : -1e6;
-  const side = x => x.goof * 0.6 - x.bore * 2.5 + x.field.reduce((n, f) => n + 1.5 + f.hp * 0.8, 0) + x.hand.length * 0.6 + x.effects.length * 2.2;
+  const side = x => x.goof * 0.6 - x.bore * 2.5 + x.field.reduce((n, f) => n + 1.5 + f.hp * 0.8, 0) + x.hand.length * 0.6 + x.effects.length * 2.2 + (x.terrain ? 3 : 0);
   return side(s.players[p]) - side(s.players[1 - p]) + (s.turn === p ? s.actions : s.players[p].bank) * 0.5;
 }
 // Defender p picks the blocker that loses least (survives if it can, takes the least damage).
@@ -74,13 +74,40 @@ function rkOrder(s, p, b) {
 // Resolve a declared attack with the defender's best block, for lookahead.
 const rkResolve = (n, p) => (n && n.phase === 'defend' ? rkTry(n, 1 - p, { type: 'defend', i: rkBlock(n, 1 - p) }) || n : n);
 
+// Should p play Terrain c now? A Terrain while the opponent has one starts a Clash (both Terrains switch, and onClash effects such as
+// Chaotic Battlefield's wipe fire at once), so then it is played out on a copy and kept only if the board is no worse. Otherwise:
+// everyone-hits-harder Terrains want at least as many attackers as the opponent; group Terrains want 3+ of that group in reach.
+function terrainGood(g, p, c) {
+  const B = g.players[p], O = g.players[1 - p];
+  if (B.terrain === c.id) return false;
+  if (O.terrain) { const n = rkTry(g, p, { type: 'play', i: B.hand.indexOf(c.id) }); return !!n && rkVal(n, p) >= rkVal(g, p); }
+  if (c.mod?.allAtk) return B.field.length >= O.field.length && B.field.length > 0;
+  if (c.attackIf) return [...B.hand, ...B.deck, ...B.field.map(f => f.id)].filter(id => CARD[id]?.group === c.attackIf).length >= 3;
+  return true;
+}
+// Which Item or Terrain p should play (a hand index, or -1): cards that would do nothing right now are skipped (removal with no
+// target, stealing from an empty hand, a Terrain that hurts), then the one that leaves the board best; -1 if every one makes it worse.
+function botSpell(g, p) {
+  const B = g.players[p], O = g.players[1 - p], v0 = rkVal(g, p);
+  const useful = i => { const c = CARD[B.hand[i]], ops = (c.onPlay || []).map(o => o[0]);
+    if (c.type === 'character' || c.type === 'captain' || playCost(g, p, c) > g.actions) return false;
+    if (ops.some(o => o === 'dmgTo' || o === 'kill' || o === 'dmgAll') && !O.field.length) return false;
+    if (ops.includes('purgeItem') && !O.effects.length) return false;
+    if (ops.includes('steal') && !O.hand.length) return false;
+    return c.type !== 'terrain' || terrainGood(g, p, c); };
+  const gain = i => { const n = rkTry(g, p, { type: 'play', i }); return n ? rkVal(n, p) - v0 : -Infinity; };
+  const idx = B.hand.map((_, i) => i).filter(useful);
+  if (!idx.length) return -1;
+  const b = rkBest(idx, gain);
+  return gain(b) > -1 ? b : -1; // Items that set up later turns score a little below 0 now; anything clearly worse waits
+}
 // Silver: the practice bot's plan (js/app.js botMove): free boosts, Super when ready, a Character, then the strongest attack per Action.
 function rkGold(g, p) {
   const B = g.players[p], n = g.actions, all = B.field.map((_, i) => i);
   const hc = B.hand.findIndex(id => CARD[id].type === 'character'), canPlay = hc >= 0 && B.field.length < fieldMax(g);
   const moves = all.flatMap(i => CARD[B.field[i].id].moves.map((mv, m) => ({ i, m, mv, c: moveCost(g, p, mv) }))).filter(x => !moveBlock(g, p, B.field[x.i], x.m));
   const boost = moves.find(x => x.mv.ability && x.c === 0), attacks = moves.filter(x => !x.mv.ability), abil = moves.find(x => x.mv.ability);
-  const spell = B.hand.findIndex(id => CARD[id].type !== 'character' && playCost(g, p, CARD[id]) <= n), cap = CARD[B.captain];
+  const spell = botSpell(g, p), cap = CARD[B.captain];
   if (boost) return { type: 'attack', i: boost.i, m: boost.m };
   if (cap.ability && B.goof >= (cap.goof || 0) && !(cap.once && g.capUsed)) return { type: 'ability', i: -1 };
   if (n >= 2 && canPlay) return { type: 'play', i: hc };
@@ -99,7 +126,7 @@ function rkPlat(g, p, timed) {
   const sup = o.find(a => a.type === 'ability'); if (sup && (!timed || rkVal(rkResolve(rkTry(g, p, sup), p), p) > rkVal(g, p))) return sup;
   const chars = o.filter(a => k(a) === 'character');
   if (chars.length && B.field.length < fieldMax(g)) return rkBest(chars, a => { const c = CARD[B.hand[a.i]]; return maxHp(c) + baseArmor(c) * 3; });
-  const spell = o.find(a => ['bit', 'evil', 'terrain'].includes(k(a))); if (spell) return spell;
+  const si = botSpell(g, p); if (si >= 0) return { type: 'play', i: si };
   // expected damage after the weakest blocker's armour (a blocker is picked by the defender, so assume their best armour)
   const arm = O.field.length ? Math.max(...O.field.map(f => statsOf(g, 1 - p, f).def)) : 0;
   const dmg = a => { const mv = CARD[B.field[a.i].id].moves[a.m]; return Math.max(mv.shieldBreak ? CHIP_MIN : 0, mv.power + statsOf(g, p, B.field[a.i]).bonus - arm); };
@@ -149,9 +176,18 @@ function rkPick(g, p, tier, rnd = Math.random) {
 // The bot's Captain and deck: a random pre-built list each fight (js/prebuilt.js). Low tiers draw the starters; higher tiers the
 // Captain decks, the top tiers only the strongest of them (RK_STRONG: best first, from DECKS=1 node tools/simranked.js).
 const RK_STRONG = ['butter-brigade', 'supernova', 'night-light', 'rust-wall', 'chain-reaction', 'plot-twist', 'coin-toss-carnival', 'crunch-time'];
+// Bot-only decks that use the newer cards (Terrains, removal), so players meet them: variants of pre-built lists, 40 cards each.
+// Gold and Platinum draw them too. shortcut: untested for strength; run DECKS=1 node tools/simranked.js before moving any into RK_STRONG.
+const pbSwap = (id, out, add) => { const d = PB_DECKS.find(x => x.id === id); if (!d) return null; const cards = { ...d.cards };
+  for (const k of out) delete cards[k]; return { ...d, cards: { ...cards, ...add } }; };
+const RK_NEW = [
+  { ...pbSwap('butter-brigade', ['item_nicer_mondays_v2'], { terrain_whipped_wonderland: 2 }), id: 'bot-whipped-wonderland', name: 'Whipped Wonderland' },
+  { ...pbSwap('chain-reaction', ['item_hidden_blade', 'item_wifi_password'], { item_pocket_sand: 2, item_ban_hammer: 2, terrain_chaotic_battlefield: 2 }), id: 'bot-total-chaos', name: 'Total Chaos' },
+  { ...pbSwap('night-light', ['item_reasonable_take'], { item_spring_cleaning: 2, item_server_wipe: 1 }), id: 'bot-lights-out', name: 'Lights Out' },
+].filter(d => d.cards);
 function rkBotPool(tier) {
   const cap = RK_STRONG.map(id => PB_DECKS.find(d => d.id === id)).filter(Boolean), starters = PB_DECKS.filter(d => d.kind === 'starter');
-  return tier <= 1 ? starters : tier === 2 ? PB_DECKS : tier === 3 ? cap : cap.slice(0, tier === 4 ? 6 : 4);
+  return tier <= 1 ? starters : tier === 2 ? [...PB_DECKS, ...RK_NEW] : tier === 3 ? [...cap, ...RK_NEW] : cap.slice(0, tier === 4 ? 6 : 4);
 }
 const rkBotDeck = (tier, rnd = Math.random) => { const pool = rkBotPool(tier), d = pool[Math.floor(rnd() * pool.length)]; return { captain: d.captain, cards: { ...d.cards } }; };
 
