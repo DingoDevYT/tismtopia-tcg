@@ -143,15 +143,14 @@ const finCls = (p, id) => { const f = p?.fin?.[id]; return f && typeof FINISH_CL
 const finCard = (p, id) => (p?.fin?.[id] === 'full' ? { ...CARD[id], crop: null } : CARD[id]);
 function renderField(p, glow = [], who = 'me', stat, slots = 3) {
   const cards = p.field.map((f, i) => renderCard(finCard(p, f.id), { hp: f.hp, ...stat?.(f), cls: 'mini' + finCls(p, f.id) + (glow.includes(i) ? ' glow' : ''), attrs: pick(who, 'field', i) })).join('');
-  return `<div class="field${slots > 3 ? ' f4' : ''}${p.terrain ? ' has-t' : ''}">${p.terrain ? `<div class="tback" aria-hidden="true">${TSCENE}</div>` : ''}${cards}${'<div class="slot"></div>'.repeat(Math.max(0, slots - p.field.length))}</div>`;
+  return `<div class="field${slots > 3 ? ' f4' : ''}">${cards}${'<div class="slot"></div>'.repeat(Math.max(0, slots - p.field.length))}</div>`;
 }
 
 // Active Items/Evils: a pool of small readable cards (desktop); on phones an "Effects" button opens them in a sheet.
 // Terrain placeholder art until real art exists: two mountains and a sun, two colours.
 const TSCENE = '<span class="tscene"><i class="sun"></i><i class="m1"></i><i class="m2"></i></span>';
-// PC: the Terrain gets its own wide slot above the Items (an outline while empty); phones keep it in the Effects sheet. Tap to read it.
-const terrainSlot = p => { const c = p.terrain && CARD[p.terrain];
-  return c ? `<button class="tslot" data-act="zoom" data-id="${c.id}" aria-label="Terrain: ${esc(c.name)}">${TSCENE}<b>${ICON.forever}${esc(c.name)}</b></button>` : '<div class="tslot empty"><span>Terrain</span></div>'; };
+// PC: the Terrain has its own card slot above the Items (an empty card outline until one is played); phones keep it in the Effects sheet.
+const terrainSlot = p => `<div class="tslot">${p.terrain && CARD[p.terrain] ? renderCard(CARD[p.terrain], { cls: 'mini fxc', attrs: `data-act="zoom" data-id="${p.terrain}" role="button" tabindex="0"` }) : '<div class="slot"></div>'}</div>`;
 const renderFx = (p, who = 'me') => { const n = p.effects.length + (p.terrain ? 1 : 0); return `<div class="effects">${n ? `<button class="fx-open" data-act="sheet" data-s="fx:${who}">${ICON.bit}Effects<b>${n}</b></button>` : ''}
   ${terrainSlot(p)}<div class="fx-pool">${p.effects.map((e, i) => renderCard(CARD[e.id], { cls: 'mini fxc', turns: e.turns, uses: e.uses, attrs: pick(who, 'fx', i) })).join('')}</div></div>`; };
 

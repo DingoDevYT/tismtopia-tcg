@@ -608,18 +608,12 @@ img[data-asset] { visibility: hidden; } /* still being decrypted (js/assets.js):
 .tscene .m1 { left: -12%; bottom: 0; width: 72%; height: 72%; clip-path: polygon(0 100%, 50% 0, 100% 100%); }
 .tscene .m2 { left: 34%; bottom: 0; width: 82%; height: 54%; clip-path: polygon(0 100%, 50% 0, 100% 100%); }
 .k-terrain .art { position: relative; }
-/* the Terrain behind that player's field, faded */
-.field.has-t { position: relative; isolation: isolate; }
-.tback { position: absolute; inset: -6px -14px; z-index: -1; border-radius: 16px; overflow: hidden; opacity: .18; pointer-events: none; }
-/* the Terrain slot: PC only (phones see the Terrain in the Effects sheet) */
+/* the Terrain slot: PC only (phones see the Terrain in the Effects sheet); a card slot the size of the Item cards */
 .tslot { display: none; }
 @container app (min-width: 900px) {
-  .tslot { position: relative; display: grid; align-items: end; width: 100%; max-width: 260px; aspect-ratio: 7 / 4; margin-bottom: 10px; border-radius: 14px; overflow: hidden; padding: 0;
-    box-shadow: inset 0 0 0 3px #e9f5e4, 0 4px 14px rgba(0, 0, 0, .3); background: none; cursor: pointer; }
-  .tslot b { position: relative; display: flex; align-items: center; gap: 6px; margin: 8px; padding: 4px 12px; justify-self: start; border-radius: 99px; font-size: 13px; font-weight: 800; color: #fff; background: rgba(31, 90, 58, .85); }
-  .tslot b .i { width: 14px; height: 14px; }
-  .tslot.empty { place-items: center; box-shadow: inset 0 0 0 2px color-mix(in srgb, #5fae6b 55%, transparent); cursor: default; }
-  .tslot.empty span { font-size: 13px; font-weight: 700; color: #5fae6b; opacity: .8; }
+  .tslot { display: block; margin-bottom: 10px; }
+  .tslot .card { --cw: calc(clamp(100px, 16vh, 160px) * .62); }
+  .tslot .slot { width: calc(clamp(100px, 16vh, 160px) * .62); }
 }
 .k-terrain .tag { color: #fff; background: rgba(31, 90, 58, .75); }
 
