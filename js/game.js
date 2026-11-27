@@ -90,6 +90,8 @@ function apply(s0, p, a, rng = Math.random) {
   const me = s.players[p], opp = s.players[1 - p];
   const said = []; // this action's log lines, kept with the card in s.hist
   const say = t => { said.push(t); s.log.push(t); if (s.log.length > 60) s.log.shift(); };
+  // Discard pile: every card that leaves play or the hand goes to its owner's pile, newest last (for later cards that pull from it).
+  const toPile = (pi, id) => { (s.players[pi].discard ||= []).push(id); };
   let tag = null; // while a card effect runs: { src: { p, zone, i, id, m? }, when }, copied onto every event it causes (the UI's cause -> effect highlight)
   const ev = e => s.events.push(tag ? { ...e, ...tag } : e);
   const at = (arr, i) => { if (!Number.isInteger(i) || !arr[i]) throw new Error('That card is gone.'); return arr[i]; };
@@ -169,13 +171,13 @@ function apply(s0, p, a, rng = Math.random) {
       if (what === 'wipe') { s.players.forEach((P, ti) => P.field.forEach((f, j) => { while (f.hp > 0) hurt(ti, j, true); })); say(`${c.name}: every Character is defeated!`); continue; } // ['wipe']: both fields
       if (what === 'purgeItem') {
         const t = s.players[1 - pi]; let n = 0;
-        for (let k = 0; k < a1 && t.effects.length; k++, n++) { const e = t.effects.pop(); say(`${c.name}: ${CARD[e.id].name} was removed.`); ev({ k: 'purge', p: 1 - pi, id: e.id }); }
+        for (let k = 0; k < a1 && t.effects.length; k++, n++) { const e = t.effects.pop(); toPile(1 - pi, e.id); say(`${c.name}: ${CARD[e.id].name} was removed.`); ev({ k: 'purge', p: 1 - pi, id: e.id }); }
         if (!n) say(`${c.name}: no Items to remove.`);
         continue;
       }
       if (what === 'sac') { const f = ctx.self && s.players[ctx.self.p].field[ctx.self.i]; if (f) { f.hp = 0; f.sac = true; } continue; }
       const ti = a1 === 'opp' ? 1 - pi : pi, t = s.players[ti];
-      if (what === 'purge') { for (let k = 0; k < a2; k++) { const e = t.effects.findLastIndex(x => CARD[x.id].type === 'evil'); if (e < 0) break; say(`${c.name}: ${CARD[t.effects[e].id].name} was purged.`); ev({ k: 'purge', p: ti, id: t.effects[e].id }); t.effects.splice(e, 1); } continue; }
+      if (what === 'purge') { for (let k = 0; k < a2; k++) { const e = t.effects.findLastIndex(x => CARD[x.id].type === 'evil'); if (e < 0) break; say(`${c.name}: ${CARD[t.effects[e].id].name} was purged.`); ev({ k: 'purge', p: ti, id: t.effects[e].id }); toPile(ti, t.effects[e].id); t.effects.splice(e, 1); } continue; }
       if (what === 'goof' || what === 'bore') { const d = gain(ti, what, a2); say(`${c.name}: ${t.name} ${d >= 0 ? '+' : ''}${d} ${METERS[what]}.`); }
       else if (what === 'draw') { for (let k = 0; k < a2; k++) draw(ti); say(`${c.name}: ${t.name} draws ${a2}.`); }
       else if (what === 'actions' && s.turn === ti) { s.actions = Math.max(0, s.actions + a2); ev({ k: 'actions', p: ti, n: a2 }); say(`${c.name}: ${a2 > 0 ? '+' : ''}${a2} Action${Math.abs(a2) > 1 ? 's' : ''}.`); }
@@ -186,7 +188,7 @@ function apply(s0, p, a, rng = Math.random) {
     if (e.uses == null) return;
     if (--e.uses > 0) return;
     const fx = s.players[pi].effects, k = fx.indexOf(e);
-    if (k >= 0) { fx.splice(k, 1); say(`${CARD[e.id].name} is used up.`); }
+    if (k >= 0) { fx.splice(k, 1); toPile(pi, e.id); say(`${CARD[e.id].name} is used up.`); }
   };
   // First live Item of player pi whose card has `key` (in play order).
   const fxWith = (pi, key) => s.players[pi].effects.find(e => CARD[e.id][key] && fxOn(s, pi, e));
@@ -215,6 +217,7 @@ function apply(s0, p, a, rng = Math.random) {
       if (f.hp > 0) return true;
       const c = CARD[f.id];
       say(`${c.name} was ${f.sac ? 'sacrificed' : 'defeated'}.`);
+      toPile(pi, f.id);
       return false;
     });
   };
@@ -232,16 +235,17 @@ function apply(s0, p, a, rng = Math.random) {
       me.hand.splice(a.i, 1);
       let src;
       if (c.type === 'character') { me.field.push({ id, hp: maxHp(c), t: s.turnNo }); ev({ k: 'play', p, zone: 'field', i: me.field.length - 1, id }); src = { p, zone: 'field', i: me.field.length - 1, id }; }
-      else if (c.type === 'terrain') { const old = me.terrain; me.terrain = id; ev({ k: 'cast', p, id }); src = { p, zone: 'terrain', i: 0, id }; if (old) say(`${CARD[old].name} is replaced.`); }
+      else if (c.type === 'terrain') { const old = me.terrain; me.terrain = id; ev({ k: 'cast', p, id }); src = { p, zone: 'terrain', i: 0, id }; if (old) { toPile(p, old); say(`${CARD[old].name} is replaced.`); } }
       else if (isInstant(c)) { ev({ k: 'cast', p, id }); src = { p, zone: 'hand', i: a.i, id }; } // instant: resolves and is gone, never sits on the table
       else { me.effects.push(c.type === 'bit' ? { id, turns: c.dur, ...(c.uses && { uses: c.uses }), t: s.turnNo } : { id }); ev({ k: 'play', p, zone: 'fx', i: me.effects.length - 1 }); ev({ k: 'cast', p, id }); src = { p, zone: 'effects', i: me.effects.length - 1, id }; }
       say(`${me.name} played ${c.name}.`);
       runOps(p, c.onPlay, c, { src, when: 'play' });
+      if (c.type !== 'terrain' && isInstant(c)) toPile(p, id); // resolved Instants go straight to the pile
       if (c.type === 'terrain' && opp.terrain) for (const pi of [p, 1 - p]) { // a Clash starts: each Terrain's clash.onClash runs once; clash.leave = it then leaves
         const P = s.players[pi], T = CARD[P.terrain];
         say(`Clash! ${T.name} changes.`);
         if (T.clash?.onClash) runOps(pi, T.clash.onClash, T, { src: { p: pi, zone: 'terrain', i: 0, id: T.id }, when: 'play' });
-        if (T.clash?.leave) { P.terrain = null; say(`${T.name} leaves the field.`); }
+        if (T.clash?.leave) { P.terrain = null; toPile(pi, T.id); say(`${T.name} leaves the field.`); }
       }
       cull(opp); cull(me); // removal Items and Clashes can defeat Characters
       break;
@@ -340,7 +344,7 @@ function apply(s0, p, a, rng = Math.random) {
       const e = at(opp.effects, a.i);
       if (CARD[e.id].type !== 'evil') throw new Error('Only Evils can be cleansed.');
       spend(2);
-      opp.effects.splice(a.i, 1);
+      opp.effects.splice(a.i, 1); toPile(1 - p, e.id);
       ev({ k: 'purge', p: 1 - p, id: e.id });
       ev({ k: 'move', p, name: 'Cleanse' });
       say(`${me.name} cleansed ${CARD[e.id].name}.`);
@@ -348,10 +352,11 @@ function apply(s0, p, a, rng = Math.random) {
     }
     case 'end': {
       if (s.turn !== p) throw new Error('Not your turn.');
-      while (me.hand.length > HAND_MAX) { const j = Math.floor(rng() * me.hand.length); say(`${me.name} discards ${CARD[me.hand[j]].name} (hand limit ${HAND_MAX}).`); me.hand.splice(j, 1); } // people pick their own in the UI first; bots and sims lose random cards
+      while (me.hand.length > HAND_MAX) { const j = Math.floor(rng() * me.hand.length); say(`${me.name} discards ${CARD[me.hand[j]].name} (hand limit ${HAND_MAX}).`); toPile(p, me.hand.splice(j, 1)[0]); } // people pick their own in the UI first; bots and sims lose random cards
       me.effects = me.effects.filter(e => {
         if (e.turns == null || --e.turns > 0) return true;
         say(`${CARD[e.id].name} wore off.`);
+        toPile(p, e.id);
         return false;
       });
       // Leftover Actions are saved for your next turn; the new player gets 2 plus whatever they saved (capped), plus passives.
@@ -405,7 +410,7 @@ function apply(s0, p, a, rng = Math.random) {
       const t = who(), zone = { field: 'field', fx: 'effects', hand: 'hand' }[a.zone];
       if (!zone || (zone === 'hand' && t !== me)) throw new Error("Can't remove that.");
       const item = at(t[zone], a.i);
-      t[zone].splice(a.i, 1);
+      t[zone].splice(a.i, 1); toPile(s.players.indexOf(t), item.id ?? item);
       say(`${me.name} removed ${CARD[item.id ?? item].name}${zone === 'hand' ? ' from their hand' : ''}.`);
       break;
     }

@@ -145,6 +145,9 @@ function mechanics() {
   ok(g.actions === 3, 'Whipped Wonderland: a Butter attacking gets its Action back');
   g = fresh(); g.players[0].terrain = 'terrain_whipped_wonderland'; g.players[1].terrain = 'terrain_whipped_wonderland'; ok(playCost(g, 0, CARD.scrunge_custard) === (CARD.scrunge_custard.cost ?? 1) - 1, 'Whipped Wonderland clash: Butters cost 1 less');
   g = fresh(); g.players[0].terrain = 'terrain_chaotic_battlefield'; g.players[0].hand = ['terrain_whipped_wonderland']; g = apply(g, 0, { type: 'play', i: 0 }); ok(g.players[0].terrain === 'terrain_whipped_wonderland', 'a new Terrain replaces your old one');
+  g = play1('item_pocket_sand', [F('t_pawn')]); ok(g.players[0].discard.join() === 'item_pocket_sand' && g.players[1].discard.join() === 't_pawn', 'discard pile: the resolved Instant and the defeated Character go to their owners');
+  g = fresh(); g.players[0].effects = [{ id: 'item_butter', turns: 1 }]; g.players[0].hand = Array(8).fill('t_wall'); g = apply(g, 0, { type: 'end' });
+  ok(g.players[0].discard.length === 2 && g.players[0].discard.includes('item_butter'), 'discard pile: a worn-off Item and a hand-limit discard');
   g = play1('item_spring_cleaning', [], [{ id: 'item_butter', turns: 2 }, { id: 'item_bee_swarm', turns: 3 }]); ok(g.players[1].effects.map(e => e.id).join() === 'item_butter' && g.players[0].hand.length === 1, 'Spring Cleaning: newest Item gone, draw 1');
   g = fresh(); g.players[1].hand = ['t_wall']; g.players[1].deck = Array(8).fill('t_wall'); g = apply(g, 0, { type: 'end' });
   ok(g.players[1].hand.length === 2, 'a card in hand: the usual 1 draw');

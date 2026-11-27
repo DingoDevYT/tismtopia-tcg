@@ -43,6 +43,7 @@ const ICON = Object.fromEntries(Object.entries({
   battle: G('<path d="M5 5l10 10M19 5L9 15M13 17l4-4M11 17l-4-4M16 16l3 3M8 16l-3 3"/>'),
   rules: G('<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 19V5M8 7h7M8 11h5"/>'),
   moon: G('<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a6.8 6.8 0 0 0 10.5 10.5z"/>'),
+  pile: G('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/>'),
   sun: G('<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4"/>'),
 }).map(([k, d]) => [k, `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`]));
 // Social tab: Game Icon Pack "user-group" (from review/icons, see its README), inlined with its own viewBox.
@@ -171,7 +172,7 @@ function renderBoard(s, me, o = {}) {
     <div class="opp-hand">${renderCard(null).repeat(opp.hand.length)}</div>
     <div class="side">${renderHud(opp, 'opp')}${renderFx(opp, 'opp')}${renderField(opp, [], 'opp', stat(1 - me), typeof fieldMax === 'function' ? fieldMax(s) : 3)}</div>
     <div class="mid neu">
-      <div class="mid-l"><div class="deckn" role="img" aria-label="${you.deck.length} cards left in your deck">${ICON.cards}<b>${you.deck.length}</b></div><button class="hist-btn" data-act="sheet" data-s="history" aria-label="History: cards played">${ICON.rules}</button></div>
+      <div class="mid-l"><div class="deckn" role="img" aria-label="${you.deck.length} cards left in your deck">${ICON.cards}<b>${you.deck.length}</b></div><button class="hist-btn" data-act="sheet" data-s="history" aria-label="History: cards played">${ICON.rules}</button><button class="hist-btn pile-btn" data-act="sheet" data-s="discard" aria-label="Discard piles (${(you.discard || []).length} in yours)">${ICON.pile}<b>${(you.discard || []).length}</b></button></div>
       <div class="turn${s.turn === me ? '' : ' theirs'}"><b>${s.turn === me ? 'Your turn' : `${esc(opp.name)}'s turn`}</b>
         <div class="pips">${Array.from({ length: Math.max(2, s.actions) }, (_, i) => `<i class="${i < s.actions ? 'on' : ''}">${ICON.action}</i>`).join('')}</div></div>
       <button class="btn end" data-act="end"${live ? '' : ' disabled'}>End Turn</button>

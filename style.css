@@ -1882,6 +1882,8 @@ body:has(#app[data-view="game"]) :is(.vol-btn, .vol-slider, .theme-btn) { displa
 .mid .mid-l { justify-self: start; display: flex; align-items: center; gap: 6px; }
 .hist-btn { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; color: var(--muted); background: var(--surface); box-shadow: var(--raise-sm); } .hist-btn .i { width: 17px; height: 17px; }
 .hist { display: grid; gap: 10px; max-height: 60vh; overflow: auto; }
+.pile-btn { width: auto; padding: 0 10px 0 8px; border-radius: 99px; display: inline-flex; gap: 4px; font-size: 13px; } .pile-btn b { color: var(--ink); font-weight: 800; }
+.pile-grid { display: flex; flex-wrap: wrap; gap: 8px; } .pile-grid .card { --cw: 64px; cursor: pointer; }
 .hist-row { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: start; padding: 8px 10px; border-radius: 14px; }
 .hist-row .card { --cw: 64px; cursor: pointer; } .hist-row.theirs { box-shadow: inset 3px 0 0 var(--accent); }
 .hist-row small { display: block; color: var(--muted); font-weight: 700; } .hist-row p { margin: 2px 0 0; font-size: 13px; line-height: 1.35; } .mid .btn.end { justify-self: end; }

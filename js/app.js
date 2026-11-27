@@ -254,6 +254,7 @@ function overlay() {
   if (ui.sheet === 'adjust' && game) return adjustSheet();
   if (ui.sheet === 'super' && game) return superSheet();
   if (ui.sheet === 'history' && game && !ui.zoom) return historySheet(); // a tapped card zooms over it
+  if (ui.sheet === 'discard' && game && !ui.zoom) return discardSheet();
   if (ui.sheet?.startsWith('fx:') && game) { // phone: a side's active Items/Evils, full size
     const who = ui.sheet.slice(3), t = game.players[who === 'me' ? me : 1 - me];
     return sheet(`<h2>${who === 'me' ? 'Your' : `${esc(t.name)}'s`} effects</h2>
@@ -315,6 +316,13 @@ function historySheet() {
   return sheet(`<h2>History</h2><div class="hist">${h.map(x => `<div class="hist-row neu-in${x.p === me ? '' : ' theirs'}">${renderCard(CARD[x.id], { cls: 'mini', attrs: `data-act="zoom" data-id="${x.id}" role="button" tabindex="0"` })}
     <div><small>Turn ${x.t} · ${x.p === me ? 'You' : esc(game.players[x.p].name)}</small>${x.what.map(l => `<p>${esc(l)}</p>`).join('')}</div></div>`).join('') || '<p class="muted center">No cards played yet.</p>'}</div>
     <button class="btn primary wide" data-act="close" style="margin-top:12px">Done</button>`);
+}
+// Both discard piles, newest first. Tap a card to read it.
+function discardSheet() {
+  const pile = pi => { const d = (game.players[pi].discard || []).slice().reverse();
+    return `<small class="lbl">${pi === me ? 'Your discard pile' : `${esc(game.players[pi].name)}'s discard pile`} · ${d.length}</small>
+      <div class="pile-grid">${d.map(id => renderCard(CARD[id], { cls: 'mini', attrs: `data-act="zoom" data-id="${id}" role="button" tabindex="0"` })).join('') || '<p class="muted">Empty.</p>'}</div>`; };
+  return sheet(`<h2>Discard piles</h2><div class="hist">${pile(me)}${pile(1 - me)}</div><button class="btn primary wide" data-act="close" style="margin-top:12px">Done</button>`);
 }
 function adjustSheet() {
   const g = game, cap = CARD[g.players[me].captain], live = g.turn === me && g.phase === 'play' && cap.ability && g.players[me].goof >= (cap.goof || 0) && !(cap.once && g.capUsed);
@@ -936,7 +944,7 @@ document.addEventListener('click', e => {
 document.addEventListener('keydown', e => {
   if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('[data-act]:not(button)')) { e.preventDefault(); e.target.click(); }
   if (e.key === 'Enter' && e.target.id === 'join-code') join();
-  if (e.key === 'Escape' && (ui.zoom || ['captain', 'adjust', 'super', 'history'].includes(ui.sheet))) { ui.zoom = ui.sheet = null; render(); }
+  if (e.key === 'Escape' && (ui.zoom || ['captain', 'adjust', 'super', 'history', 'discard'].includes(ui.sheet))) { ui.zoom = ui.sheet = null; render(); }
 });
 document.addEventListener('input', e => { if (e.target.id === 'join-code') { e.target.value = e.target.value.toUpperCase(); ui.joinCode = e.target.value; } });
 document.addEventListener('change', e => {
