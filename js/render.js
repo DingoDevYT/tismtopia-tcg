@@ -141,9 +141,9 @@ function renderHud(p, who = 'me', ready = false) {
 // A player's finish for a card in battle (holo / reverse / full art), from the finishes sent with their deck.
 const finCls = (p, id) => { const f = p?.fin?.[id]; return f && typeof FINISH_CLS !== 'undefined' && FINISH_CLS[f] ? ' ' + FINISH_CLS[f] : ''; };
 const finCard = (p, id) => (p?.fin?.[id] === 'full' ? { ...CARD[id], crop: null } : CARD[id]);
-function renderField(p, glow = [], who = 'me', stat) {
+function renderField(p, glow = [], who = 'me', stat, slots = 3) {
   const cards = p.field.map((f, i) => renderCard(finCard(p, f.id), { hp: f.hp, ...stat?.(f), cls: 'mini' + finCls(p, f.id) + (glow.includes(i) ? ' glow' : ''), attrs: pick(who, 'field', i) })).join('');
-  return `<div class="field">${cards}${'<div class="slot"></div>'.repeat(Math.max(0, 3 - p.field.length))}</div>`;
+  return `<div class="field${slots > 3 ? ' f4' : ''}">${cards}${'<div class="slot"></div>'.repeat(Math.max(0, slots - p.field.length))}</div>`;
 }
 
 // Active Items/Evils: a pool of small readable cards (desktop); on phones an "Effects" button opens them in a sheet.
@@ -165,14 +165,14 @@ function renderBoard(s, me, o = {}) {
   const stat = pi => (typeof statsOf === 'function' ? f => statsOf(s, pi, f) : undefined);
   return `<div class="board">
     <div class="opp-hand">${renderCard(null).repeat(opp.hand.length)}</div>
-    <div class="side">${renderHud(opp, 'opp')}${renderFx(opp, 'opp')}${renderField(opp, [], 'opp', stat(1 - me))}</div>
+    <div class="side">${renderHud(opp, 'opp')}${renderFx(opp, 'opp')}${renderField(opp, [], 'opp', stat(1 - me), typeof fieldMax === 'function' ? fieldMax(s) : 3)}</div>
     <div class="mid neu">
       <div class="mid-l"><div class="deckn" role="img" aria-label="${you.deck.length} cards left in your deck">${ICON.cards}<b>${you.deck.length}</b></div><button class="hist-btn" data-act="sheet" data-s="history" aria-label="History: cards played">${ICON.rules}</button></div>
       <div class="turn${s.turn === me ? '' : ' theirs'}"><b>${s.turn === me ? 'Your turn' : `${esc(opp.name)}'s turn`}</b>
         <div class="pips">${Array.from({ length: Math.max(2, s.actions) }, (_, i) => `<i class="${i < s.actions ? 'on' : ''}">${ICON.action}</i>`).join('')}</div></div>
       <button class="btn end" data-act="end"${live ? '' : ' disabled'}>End Turn</button>
     </div>
-    <div class="side">${renderField(you, o.glow, 'me', stat(me))}${renderFx(you)}${renderHud(you, 'me', !!o.superReady)}</div>
+    <div class="side">${renderField(you, o.glow, 'me', stat(me), typeof fieldMax === 'function' ? fieldMax(s) : 3)}${renderFx(you)}${renderHud(you, 'me', !!o.superReady)}</div>
     ${renderHand(you.hand, o.sel, you)}
   </div>`;
 }

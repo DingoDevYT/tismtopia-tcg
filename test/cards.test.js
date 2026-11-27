@@ -103,7 +103,7 @@ function mechanics() {
   CARD.t_pawn = { id: 't_pawn', type: 'character', name: 'Pawn', def: 8, hp: 2, moves: [{ name: 'x', cost: 1, power: 1 }] };
   CARD.t_tank = { id: 't_tank', type: 'character', name: 'Tank', def: 14, hp: 10, moves: [{ name: 'x', cost: 1, power: 1 }] };
   const F = (id, hp) => ({ id, hp: hp ?? maxHp(CARD[id]), t: 0 });
-  const fresh = () => { const g = newGame([STARTERS[0], STARTERS[0]], ['A', 'B'], () => 0.1); g.turn = 0; g.turnNo = 9; g.actions = 9; for (const p of g.players) { p.deck = Array(20).fill('t_wall'); p.hand = []; p.field = []; p.effects = []; p.bore = 0; p.goof = 0; } return g; };
+  const fresh = () => { const g = newGame([STARTERS[0], STARTERS[0]], ['A', 'B'], () => 0.1); g.turn = 0; g.turnNo = 5; g.actions = 9; for (const p of g.players) { p.deck = Array(20).fill('t_wall'); p.hand = []; p.field = []; p.effects = []; p.bore = 0; p.goof = 0; } return g; };
   const hit = (g, i = 0, m = 0, block = 0) => { let n = apply(g, 0, { type: 'attack', i, m }); if (n.phase === 'defend') n = apply(n, 1, { type: 'defend', i: block }); return n; };
 
   // ---- Items with uses / durations ----
@@ -126,6 +126,11 @@ function mechanics() {
   ok(g.players[1].hand.length === 3 && g.players[1].deck.length === 5, 'empty hand at turn start: draw 3');
   g = fresh(); g.players[0].hand = Array(10).fill('t_wall'); g = apply(g, 0, { type: 'end' });
   ok(g.players[0].hand.length === 7, 'hand limit: down to 7 at end of turn');
+  g = fresh(); g.turnNo = 9; g.players[1].bank = 0; g = apply(g, 0, { type: 'end' });
+  ok(g.turnNo === 10 && g.actions === 3, 'late game: 3 Actions a turn from turn 10');
+  g.players[1].field = [F('t_wall'), F('t_wall'), F('t_wall')]; g.players[1].hand = ['t_wall']; g = apply(g, 1, { type: 'play', i: 0 });
+  ok(g.players[1].field.length === 4, 'late game: a 4th Character fits');
+  g = fresh(); g.turnNo = 11; g.players[1].bank = 5; g = apply(g, 0, { type: 'end' }); ok(g.actions === 6, 'late game: start-of-turn cap 6');
   g = fresh(); g.players[0].hand = ['item_wifi_password']; g.players[1].hand = ['t_pawn', 't_pawn']; g = apply(g, 0, { type: 'play', i: 0 });
   ok(g.players[0].hand.join() === 't_pawn' && g.players[1].hand.length === 1, 'Stolen WiFi Password: takes a card from their hand');
   g = fresh(); g.players[1].hand = ['t_wall']; g.players[1].deck = Array(8).fill('t_wall'); g = apply(g, 0, { type: 'end' });

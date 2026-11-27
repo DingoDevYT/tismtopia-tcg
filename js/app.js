@@ -211,7 +211,7 @@ function botMove() {
     a = { type: 'defend', i: best(all.filter(i => canBlock(g, 1, i)), i => { const d = Math.max(0, pw - statsOf(g, 1, B.field[i]).def); return (d < B.field[i].hp ? 100 : 0) - d * 10 + B.field[i].hp; }) }; // shy Characters can't block (canBlock)
     if (typeof rkOrder === 'function') a.order = rkOrder(g, 1, a.i); // least-loss spill order (js/ranked.js)
   } else if (g.turn === 1 && g.phase === 'play') {
-    const hc = B.hand.findIndex(id => CARD[id].type === 'character'), canPlay = hc >= 0 && B.field.length < FIELD_MAX;
+    const hc = B.hand.findIndex(id => CARD[id].type === 'character'), canPlay = hc >= 0 && B.field.length < fieldMax(g);
     // Every move it can afford right now; attacks score by power per Action, abilities are a fallback.
     const moves = all.flatMap(i => CARD[B.field[i].id].moves.map((mv, m) => ({ i, m, mv, c: moveCost(g, 1, mv) })))
       .filter(x => !moveBlock(g, 1, B.field[x.i], x.m));
@@ -709,6 +709,7 @@ async function postAnimate(ev, prev, s) {
       flash(h?.querySelector(`.meter.${e.key}`), 'bump', 600); flash(h?.querySelector(`.meter.${e.key}`), 'hl', 1400);
       floatText(h?.querySelector('.meters'), `${e.n > 0 ? '+' : '−'}${Math.abs(e.n)} ${e.key === 'goof' ? 'Creativity' : 'Boredom'}`, e.key, stack(h), ICON[e.key]);
     }
+    if (e.k === 'ramp') banner(`Late game!<small>3 ${ICON.action}Actions a turn · room for ${FIELD_MAX + 1} Characters</small>`, 'turn');
     if (e.k === 'fatigue') { const h = hudEl(e.p); floatText(h?.querySelector('.meters'), 'Deck empty!', 'bore', stack(h), ICON.draw); }
     if (e.k === 'turn') {
       const gain = ev.find(x => x.k === 'meter' && x.p === e.p && x.key === 'goof' && x.n > 0 && !x.src)?.n || 0, drew = ev.some(x => x.k === 'draw' && x.p === e.p && !x.src); // the turn's own, not card effects

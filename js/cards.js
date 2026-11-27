@@ -42,6 +42,10 @@ const maxHp = c => Math.round(c.hp * HP_SCALE);
 const baseArmor = c => Math.max(0, Math.round((c.def - 10) / 3)) + (c.disadv ? 1 : 0); // Boredom that knocks you out; tools/sim.js tries other values
 const CHIP_MIN = 1; // a Shield Break move still does at least this much to the blocker (its extra effect needs real damage)
 const FIELD_MAX = 3; // Characters on one side of the field
+// Late game, from game turn RAMP_TURN (each player's 5th turn): 3 Actions a turn instead of 2, the start-of-turn cap +1, and a 4th field slot.
+const RAMP_TURN = 10;
+const ramped = s => s.turnNo >= RAMP_TURN;
+const fieldMax = s => FIELD_MAX + (ramped(s) ? 1 : 0);
 const HAND_REFILL = 3; // start your turn with an empty hand: draw this many instead of 1
 const HAND_MAX = 7; // end your turn with at most this many cards in hand
 const DECK_SIZE = 40; // shortcut: the rules don't set a deck size yet, change once decided
@@ -81,8 +85,9 @@ const RULES = [
   ['Starting out', 'A coin flip picks who goes first. First player: 5 cards, and on turn one no draw, no +1 Creativity and only 1 Action. Second player: 6 cards.', 'turn', 'Going second means one extra card in hand.'],
   ['Your turn', 'You draw 1 card, get 2 Actions and +1 Creativity. Then play cards and use moves in any order, and press End Turn.', 'turn', 'Turn 4: draw, 2 Actions, +1 Creativity.'],
   ['Actions', 'Actions pay for everything. Cards and moves show their cost. Unspent Actions are saved: you start a turn with at most 5.', 'action', 'Spend 1 and save 1: next turn you start with 3.'],
+  ['Late game', `From turn ${RAMP_TURN} (each player’s 5th turn) the game speeds up: you get 3 Actions a turn instead of 2, you can start a turn with up to 6 saved, and you get a ${FIELD_MAX + 1}th Character slot.`, 'turn', `Turn ${RAMP_TURN}: 3 Actions, room for ${FIELD_MAX + 1} Characters.`],
   ['Draw', `You draw 1 card at the start of your turn, or ${HAND_REFILL} if your hand is empty. Hand limit ${HAND_MAX}: discard down to ${HAND_MAX} before you end your turn. With an empty deck you gain Boredom instead: 1, then 2, then 3, and so on.`, 'draw', `Empty hand at the start of your turn: draw ${HAND_REFILL}.`],
-  ['Characters', `Characters stay on the field and attack with moves. You can have at most ${FIELD_MAX} on your field. Each Character can use one move per turn. Some cannot attack the turn they are played.`, 'character', 'A Character with two moves still only uses one each turn.'],
+  ['Characters', `Characters stay on the field and attack with moves. You can have at most ${FIELD_MAX} on your field (${FIELD_MAX + 1} in the late game). Each Character can use one move per turn. Some cannot attack the turn they are played.`, 'character', 'A Character with two moves still only uses one each turn.'],
   ['Attacking', 'Pick a move, then your opponent picks which of their Characters blocks it. No Characters on their side? The full damage goes to their Boredom, except on each player’s first turn, when an empty field can’t be attacked.', 'atk', 'Power 3 into an empty field: they gain 3 Boredom.'],
   ['Armour', 'The blocker takes the move’s power minus its armour (the shield number). Armour comes from the card, Tough, and some card effects.', 'def', 'Power 3 against armour 1: the blocker takes 2.'],
   ['Blocked', 'If armour is as big as the power, the hit is blocked: no damage, no extra effect, nothing spills over.', 'block', 'Power 2 against armour 2: Blocked.'],

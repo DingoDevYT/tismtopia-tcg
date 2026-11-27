@@ -1858,6 +1858,8 @@ body:has(#app[data-view="game"]) :is(.vol-btn, .vol-slider, .theme-btn) { displa
 /* ---------- Battle HUD (owner's pick, 2026-11-26, mockup review/battle-mock.html): Actions dead centre, opponent's Captain on the right,
    meters as icon + long bar + number (no words), taller bars ---------- */
 .mid { display: grid; grid-template-columns: 1fr auto 1fr; padding: 8px 10px; }
+.field.f4 { gap: 6px; } .field.f4 .card { --cw: 80px; } .field.f4 .slot { width: 80px; } /* late game: a 4th slot, slightly smaller cards */
+@container app (min-width: 900px) { .field.f4 { gap: 14px; } .field.f4 .card { --cw: clamp(90px, 14vh, 140px); } .field.f4 .slot { width: clamp(90px, 14vh, 140px); } }
 .mid .mid-l { justify-self: start; display: flex; align-items: center; gap: 6px; }
 .hist-btn { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; color: var(--muted); background: var(--surface); box-shadow: var(--raise-sm); } .hist-btn .i { width: 17px; height: 17px; }
 .hist { display: grid; gap: 10px; max-height: 60vh; overflow: auto; }

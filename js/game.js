@@ -208,7 +208,7 @@ function apply(s0, p, a, rng = Math.random) {
   switch (a.type) {
     case 'play': {
       const id = at(me.hand, a.i), c = CARD[id];
-      if (c.type === 'character' && me.field.length >= FIELD_MAX) throw new Error(`Your field is full (${FIELD_MAX} Characters).`);
+      if (c.type === 'character' && me.field.length >= fieldMax(s)) throw new Error(`Your field is full (${fieldMax(s)} Characters).`);
       spend(playCost(s, p, c));
       me.hand.splice(a.i, 1);
       let src;
@@ -329,7 +329,9 @@ function apply(s0, p, a, rng = Math.random) {
       me.bank = s.actions;
       s.turn = 1 - p; s.turnNo++; s.capUsed = false;
       const saved = opp.bank || 0;
-      s.actions = Math.min(MAX_ACTIONS, saved + 2) + modSum(s, 1 - p, 'actions');
+      const late = ramped(s); // s.turnNo is the new turn's
+      s.actions = Math.min(MAX_ACTIONS + (late ? 1 : 0), saved + (late ? 3 : 2)) + modSum(s, 1 - p, 'actions');
+      if (s.turnNo === RAMP_TURN) { say(`Late game! 3 Actions a turn from now on, and room for ${FIELD_MAX + 1} Characters.`); ev({ k: 'ramp' }); }
       opp.bank = 0;
       if (opp.deck.length) { const n = opp.hand.length ? 1 : Math.min(HAND_REFILL, opp.deck.length); for (let k = 0; k < n; k++) draw(1 - p); if (n > 1) say(`${opp.name} had no cards in hand and draws ${n}.`); }
       else { opp.fatigue = (opp.fatigue || 0) + 1; gain(1 - p, 'bore', opp.fatigue); say(`${opp.name} has no cards left to draw: +${opp.fatigue} Boredom.`); ev({ k: 'fatigue', p: 1 - p, n: opp.fatigue }); } // deck-out: escalating Boredom
