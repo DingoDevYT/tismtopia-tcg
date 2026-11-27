@@ -99,7 +99,7 @@ function rkPlat(g, p, timed) {
   const sup = o.find(a => a.type === 'ability'); if (sup && (!timed || rkVal(rkResolve(rkTry(g, p, sup), p), p) > rkVal(g, p))) return sup;
   const chars = o.filter(a => k(a) === 'character');
   if (chars.length && B.field.length < fieldMax(g)) return rkBest(chars, a => { const c = CARD[B.hand[a.i]]; return maxHp(c) + baseArmor(c) * 3; });
-  const spell = o.find(a => k(a) === 'bit' || k(a) === 'evil'); if (spell) return spell;
+  const spell = o.find(a => ['bit', 'evil', 'terrain'].includes(k(a))); if (spell) return spell;
   // expected damage after the weakest blocker's armour (a blocker is picked by the defender, so assume their best armour)
   const arm = O.field.length ? Math.max(...O.field.map(f => statsOf(g, 1 - p, f).def)) : 0;
   const dmg = a => { const mv = CARD[B.field[a.i].id].moves[a.m]; return Math.max(mv.shieldBreak ? CHIP_MIN : 0, mv.power + statsOf(g, p, B.field[a.i]).bonus - arm); };

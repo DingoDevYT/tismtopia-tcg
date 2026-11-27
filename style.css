@@ -597,6 +597,11 @@ img[data-asset] { visibility: hidden; } /* still being decrypted (js/assets.js):
 .k-evil .text { color: #f1e6ff; background: rgba(255, 255, 255, .07); border: .5cqw solid rgba(210, 75, 138, .5); }
 .k-evil .tag { color: #ffd0e6; background: rgba(210, 75, 138, .22); }
 .k-evil .foot { color: #d9c5f0; }
+/* Terrain: an earthy green landscape frame */
+.k-terrain { --frame: linear-gradient(180deg, #8fd18a, #2f7a4a 60%, #1f4f36); --tint: #1f5a3a; --name: #fff; }
+.k-terrain .frame { background: var(--frame); box-shadow: inset 0 0 0 2.4cqw #e9f5e4, 0 2.5cqw 6cqw rgba(10, 30, 20, .35); }
+.k-terrain .ph { background: radial-gradient(circle, #cfeec5, #5fae6b); color: #1f5a3a; }
+.k-terrain .tag { color: #fff; background: rgba(31, 90, 58, .75); }
 
 /* Super threshold notch on the Goofiness bar, and the ready badge. */
 .meters .ready { margin-left: auto; padding: 2px 8px; border-radius: 99px; font-size: 11px; font-weight: 800; color: #fff; background: linear-gradient(90deg, #7348c9, #d24b8a); animation: pop .5s; }
@@ -1610,8 +1615,8 @@ body:has(#app[data-view="game"]) :is(.vol-btn, .vol-slider, .theme-btn) { displa
 .card .mv-cost em { font-size: 5.7cqw; }
 .card.mini .mv-cost em { font-size: 6.9cqw; }
 /* bigger names that shrink to fit one line: --nem is the name's width in em (js/render.js nameEm) */
-.card:is(.k-character, .k-main, .k-bit, .k-evil) .name { font-size: min(7cqw, calc(70cqw / var(--nem, 5))); font-weight: 900; }
-.card.mini:is(.k-character, .k-main, .k-bit, .k-evil) .name { font-size: min(8.5cqw, calc(64cqw / var(--nem, 5))); }
+.card:is(.k-character, .k-main, .k-bit, .k-evil, .k-terrain) .name { font-size: min(7cqw, calc(70cqw / var(--nem, 5))); font-weight: 900; }
+.card.mini:is(.k-character, .k-main, .k-bit, .k-evil, .k-terrain) .name { font-size: min(8.5cqw, calc(64cqw / var(--nem, 5))); }
 
 /* version number on the title screens (APP_VERSION in js/audio.js) */
 .title-screen .ver { position: absolute; left: 0; right: 0; bottom: calc(14px + env(safe-area-inset-bottom)); text-align: center; font-size: 12px; font-weight: 700; letter-spacing: .04em; color: var(--ink); opacity: .45; pointer-events: none; }

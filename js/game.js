@@ -38,21 +38,23 @@ const NO_DIRECT_UNTIL = 2, DIRECT_HALF = false; // design pass 2026-11: (a) won 
 const directPower = n => (DIRECT_HALF ? Math.max(1, Math.floor(n / 2)) : n);
 // An Item in play is live unless it's a `next` Item (works from your next turn on) still in the turn it was played.
 const fxOn = (s, pi, e) => !CARD[e.id].next || (s.turn === pi && s.turnNo > (e.t ?? 0));
-// Everything of a player's that can carry effects: Captain, Characters in play, live Items and Evils.
-const sources = (s, pi) => { const p = s.players[pi]; return [CARD[p.captain], ...p.field.map(f => CARD[f.id]), ...p.effects.filter(e => fxOn(s, pi, e)).map(e => CARD[e.id])]; };
+// Terrains: one per player (pl.terrain = card id), permanent. While both players have one, each works by its `clash` instead of its normal text.
+const terrainFx = (s, pi) => { const id = s.players[pi].terrain, c = id && CARD[id]; return !c ? null : s.players[1 - pi].terrain && c.clash ? { id: c.id, name: c.name, ...c.clash } : c; };
+// Everything of a player's that can carry effects: Captain, Characters in play, live Items and Evils, and their Terrain.
+const sources = (s, pi) => { const p = s.players[pi], t = terrainFx(s, pi); return [CARD[p.captain], ...p.field.map(f => CARD[f.id]), ...p.effects.filter(e => fxOn(s, pi, e)).map(e => CARD[e.id]), ...(t ? [t] : [])]; };
 const modSum = (s, pi, key) => sources(s, pi).reduce((n, c) =>
   n + (c.mod?.[key] && modOn(s, pi, c) ? c.mod[key] : 0), 0);
 // mod.if: 'noGoof' = while you have 0 Creativity; any other word = while you have another Character of that group on the field.
 // mod.if 'alone' = while it's your only Character.
 const modOn = (s, pi, c) => { const w = c.mod.if, F = s.players[pi].field; return !w || (w === 'noGoof' ? !s.players[pi].goof : w === 'alone' ? F.length === 1 : F.filter(f => CARD[f.id].group === w && f.id !== c.id).length > 0); };
 // A Character's live numbers: DEF with modifiers, and `bonus` power added to each of its attacks.
-const statsOf = (s, pi, f) => ({ def: baseArmor(CARD[f.id]) + modSum(s, pi, 'def'), bonus: modSum(s, pi, 'atk') }); // def = armour
+const statsOf = (s, pi, f) => ({ def: baseArmor(CARD[f.id]) + modSum(s, pi, 'def'), bonus: modSum(s, pi, 'atk') + modSum(s, pi, 'allAtk') + modSum(s, 1 - pi, 'allAtk') }); // def = armour; allAtk: every Character on both sides
 // A move's power right now: printed power + passive bonuses + its own conditions
 // (mv.perAlly: +n for each of your other Characters, counting at most mv.allyMax of them; mv.late: +n while the opponent has LATE_BORE or more Boredom).
 const LATE_BORE = 10;
 const movePower = (s, pi, f, mv) => mv.power + statsOf(s, pi, f).bonus + (mv.perAlly || 0) * Math.min(mv.allyMax ?? 99, s.players[pi].field.length - 1) + (mv.late && s.players[1 - pi].bore >= LATE_BORE ? mv.late : 0);
 const moveCost = (s, pi, mv) => mv.cost + (mv.ability ? 0 : modSum(s, 1 - pi, 'oppAttackCost'));
-const playCost = (s, pi, c) => (c.cost ?? 1) + (c.type === 'evil' ? modSum(s, 1 - pi, 'oppEvilCost') : 0);
+const playCost = (s, pi, c) => Math.max(0, (c.cost ?? 1) + (c.type === 'evil' ? modSum(s, 1 - pi, 'oppEvilCost') : 0) + (c.group ? modSum(s, pi, 'cost:' + c.group) : 0)); // mod 'cost:<group>': that group costs you more/less
 // Played this turn and sick (or the opponent has mod.oppSick, e.g. Alek's House Rules): can't attack yet.
 const canAttack = (s, f, pi = s.turn) => !((CARD[f.id].sick || modSum(s, 1 - pi, 'oppSick') > 0) && f.t === s.turnNo);
 // shy Characters can't be picked to block while their side has a Character that isn't shy.
@@ -164,6 +166,7 @@ function apply(s0, p, a, rng = Math.random) {
         for (const j of what === 'dmgAll' ? live : [pickJ]) { const name = CARD[F[j].id].name, k0 = Math.min(n, F[j].hp); for (let k = 0; k < k0; k++) hurt(ti, j, true); say(`${c.name}: ${name} ${what === 'kill' ? 'is destroyed' : `-${k0} HP`}.`); }
         continue;
       }
+      if (what === 'wipe') { s.players.forEach((P, ti) => P.field.forEach((f, j) => { while (f.hp > 0) hurt(ti, j, true); })); say(`${c.name}: every Character is defeated!`); continue; } // ['wipe']: both fields
       if (what === 'purgeItem') {
         const t = s.players[1 - pi]; let n = 0;
         for (let k = 0; k < a1 && t.effects.length; k++, n++) { const e = t.effects.pop(); say(`${c.name}: ${CARD[e.id].name} was removed.`); ev({ k: 'purge', p: 1 - pi, id: e.id }); }
@@ -229,11 +232,18 @@ function apply(s0, p, a, rng = Math.random) {
       me.hand.splice(a.i, 1);
       let src;
       if (c.type === 'character') { me.field.push({ id, hp: maxHp(c), t: s.turnNo }); ev({ k: 'play', p, zone: 'field', i: me.field.length - 1, id }); src = { p, zone: 'field', i: me.field.length - 1, id }; }
+      else if (c.type === 'terrain') { const old = me.terrain; me.terrain = id; ev({ k: 'cast', p, id }); src = { p, zone: 'terrain', i: 0, id }; if (old) say(`${CARD[old].name} is replaced.`); }
       else if (isInstant(c)) { ev({ k: 'cast', p, id }); src = { p, zone: 'hand', i: a.i, id }; } // instant: resolves and is gone, never sits on the table
       else { me.effects.push(c.type === 'bit' ? { id, turns: c.dur, ...(c.uses && { uses: c.uses }), t: s.turnNo } : { id }); ev({ k: 'play', p, zone: 'fx', i: me.effects.length - 1 }); ev({ k: 'cast', p, id }); src = { p, zone: 'effects', i: me.effects.length - 1, id }; }
       say(`${me.name} played ${c.name}.`);
       runOps(p, c.onPlay, c, { src, when: 'play' });
-      cull(opp); cull(me); // removal Items can defeat Characters
+      if (c.type === 'terrain' && opp.terrain) for (const pi of [p, 1 - p]) { // a Clash starts: each Terrain's clash.onClash runs once; clash.leave = it then leaves
+        const P = s.players[pi], T = CARD[P.terrain];
+        say(`Clash! ${T.name} changes.`);
+        if (T.clash?.onClash) runOps(pi, T.clash.onClash, T, { src: { p: pi, zone: 'terrain', i: 0, id: T.id }, when: 'play' });
+        if (T.clash?.leave) { P.terrain = null; say(`${T.name} leaves the field.`); }
+      }
+      cull(opp); cull(me); // removal Items and Clashes can defeat Characters
       break;
     }
     case 'attack': { // use one of a Character's moves: a.i = field position, a.m = move index
@@ -256,6 +266,8 @@ function apply(s0, p, a, rng = Math.random) {
       if (!opp.field.length && s.turnNo <= NO_DIRECT_UNTIL) throw new Error('No direct attacks on a player’s first turn.');
       spend(moveCost(s, p, mv));
       trigger(p, 'onAttack', { self });
+      const T = terrainFx(s, p); // a Terrain's onAttack, optionally only for one group (attackIf)
+      if (T?.onAttack && (!T.attackIf || c.group === T.attackIf)) runOps(p, T.onAttack, CARD[T.id], { self, src: { p, zone: 'terrain', i: 0, id: T.id }, when: 'attack' });
       if (opp.field.length) { s.phase = 'defend'; s.pending = { i: a.i, m: a.m }; ev({ k: 'declare', p, i: a.i, move: mv.name, power: movePower(s, p, f, mv) }); say(`${c.name} uses ${mv.name}! ${opp.name} picks a blocker.`); }
       else {
         const power = guardBore(1 - p, directPower(movePower(s, p, f, mv)));

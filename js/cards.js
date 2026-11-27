@@ -87,6 +87,13 @@ CARDS.push(
     text: 'A mod has spoken. Destroy your opponent’s Character with the most HP.' },
   { id: 'item_server_wipe', type: 'bit', name: 'Server Wipe', cost: 4, dur: 1, rarity: 'R', onPlay: [['dmgAll', 3], ['bore', 'opp', 1]],
     text: 'Someone pressed the wrong button. 3 damage to each of your opponent’s Characters, and opponent +1 Boredom.' },
+  // Terrains (replace Evils): permanent, one per player; while both players have one, each works by its Clash text instead.
+  { id: 'terrain_whipped_wonderland', type: 'terrain', name: 'Whipped Wonderland', cost: 5, rarity: 'R', attackIf: 'Butter', onAttack: [['actions', 'me', 1]],
+    clash: { mod: { 'cost:Butter': -1 } },
+    text: 'When one of your Butters attacks: +1 Action this turn. Clash: your Butters cost 1 less to play.' },
+  { id: 'terrain_chaotic_battlefield', type: 'terrain', name: 'Chaotic Battlefield', cost: 4, rarity: 'R', mod: { allAtk: 2 },
+    clash: { onClash: [['wipe']], leave: true },
+    text: 'Every Character on both sides gets +2 power. Clash: every Character is defeated, then this leaves.' },
 );
 const STARTER = STARTERS[0];
 
@@ -97,7 +104,8 @@ const RULES = [
   ['Starting out', 'A coin flip picks who goes first. First player: 5 cards, and on turn one no draw, no +1 Creativity and only 1 Action. Second player: 6 cards.', 'turn', 'Going second means one extra card in hand.'],
   ['Your turn', 'You draw 1 card, get 2 Actions and +1 Creativity. Then play cards and use moves in any order, and press End Turn.', 'turn', 'Turn 4: draw, 2 Actions, +1 Creativity.'],
   ['Actions', 'Actions pay for everything. Cards and moves show their cost. Unspent Actions are saved: you start a turn with at most 5.', 'action', 'Spend 1 and save 1: next turn you start with 3.'],
-  ['Late game', `From turn ${RAMP_TURN} (each player’s 5th turn) the game speeds up: you get 3 Actions a turn instead of 2, you can start a turn with up to 6 saved, and you get a ${FIELD_MAX + 1}th Character slot.`, 'turn', `Turn ${RAMP_TURN}: 3 Actions, room for ${FIELD_MAX + 1} Characters.`],
+  ['Terrains', 'A Terrain stays in play for good and changes the whole game. You can have one: playing another replaces it. While both players have a Terrain, each one works by its Clash text instead.', 'forever', 'Chaotic Battlefield: every Character gets +2 power, until a Clash defeats them all.'],
+  ['Late game',`From turn ${RAMP_TURN} (each player’s 5th turn) the game speeds up: you get 3 Actions a turn instead of 2, you can start a turn with up to 6 saved, and you get a ${FIELD_MAX + 1}th Character slot.`, 'turn', `Turn ${RAMP_TURN}: 3 Actions, room for ${FIELD_MAX + 1} Characters.`],
   ['Draw', `You draw 1 card at the start of your turn, or ${HAND_REFILL} if your hand is empty. Hand limit ${HAND_MAX}: discard down to ${HAND_MAX} before you end your turn. With an empty deck you gain Boredom instead: 1, then 2, then 3, and so on.`, 'draw', `Empty hand at the start of your turn: draw ${HAND_REFILL}.`],
   ['Characters', `Characters stay on the field and attack with moves. You can have at most ${FIELD_MAX} on your field (${FIELD_MAX + 1} in the late game). Each Character can use one move per turn. Some cannot attack the turn they are played.`, 'character', 'A Character with two moves still only uses one each turn.'],
   ['Attacking', 'Pick a move, then your opponent picks which of their Characters blocks it. No Characters on their side? The full damage goes to their Boredom, except on each player’s first turn, when an empty field can’t be attacked.', 'atk', 'Power 3 into an empty field: they gain 3 Boredom.'],

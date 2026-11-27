@@ -212,7 +212,7 @@ function viewCollection() {
     <div class="fbody">
     <input id="coll-search" class="coll-search" type="search" placeholder="Search name, moves, text or artist…" value="${esc(s.q)}" autocomplete="off">
     <div class="chips">${chip('own', 'all', 'All')}${chip('own', 'owned', 'Owned')}${chip('own', 'missing', 'Missing')}${chip('own', 'favs', '★ Favourites')}</div>
-    <div class="chips">${chip('type', 'all', 'Any type')}${chip('type', 'character', 'Characters')}${chip('type', 'bit', 'Items')}${CARDS.some(c => c.type === 'evil') ? chip('type', 'evil', 'Evils') : ''}</div>
+    <div class="chips">${chip('type', 'all', 'Any type')}${chip('type', 'character', 'Characters')}${chip('type', 'bit', 'Items')}${chip('type', 'terrain', 'Terrains')}${CARDS.some(c => c.type === 'evil') ? chip('type', 'evil', 'Evils') : ''}</div>
     <div class="chips">${chip('rar', 'all', 'Any')}${[0, 1, 2, 3, 4, 5].map(n => chip('rar', String(n), n ? n + '★' : '☆')).join('')}</div>
     <div class="chips">${chip('sort', 'no', 'Number')}${chip('sort', 'rarity', 'Rarity')}${chip('sort', 'name', 'Name')}${chip('sort', 'copies', 'Copies')}</div>
     </div>

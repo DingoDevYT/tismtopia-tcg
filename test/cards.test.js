@@ -95,8 +95,8 @@ function audit() {
 
 function mechanics() {
   const x = { structuredClone };
-  vm.runInNewContext(src('const NO_DIRECT_UNTIL = 2, DIRECT_HALF = true;') + ';this.E = { CARDS, CARD, STARTERS, newGame, apply, maxHp, movePower, moveBlock, canBlock, statsOf };', x);
-  const { CARD, STARTERS, newGame, apply, maxHp, movePower, moveBlock, canBlock } = x.E;
+  vm.runInNewContext(src('const NO_DIRECT_UNTIL = 2, DIRECT_HALF = true;') + ';this.E = { CARDS, CARD, STARTERS, newGame, apply, maxHp, movePower, moveBlock, canBlock, statsOf, playCost };', x);
+  const { CARD, STARTERS, newGame, apply, maxHp, movePower, moveBlock, canBlock, statsOf, playCost } = x.E;
   // test-only cards: a plain hitter, a 0-armour wall, a 2-HP pawn
   CARD.t_hit = { id: 't_hit', type: 'character', name: 'Hit', def: 8, hp: 10, moves: [{ name: 'Hit', cost: 1, power: 3 }, { name: 'Big', cost: 1, power: 6 }] };
   CARD.t_wall = { id: 't_wall', type: 'character', name: 'Wall', def: 8, hp: 10, moves: [{ name: 'x', cost: 1, power: 1 }] };
@@ -137,6 +137,14 @@ function mechanics() {
   g = play1('item_pocket_sand', [F('t_tank'), F('t_pawn')]); ok(g.players[1].field.length === 1 && g.players[1].field[0].id === 't_tank', 'Pocket Sand: 2 to the weakest (defeats the pawn)');
   g = play1('item_ban_hammer', [F('t_pawn'), F('t_tank')]); ok(g.players[1].field.map(f => f.id).join() === 't_pawn', 'Ban Hammer: destroys the one with the most HP');
   g = play1('item_server_wipe', [F('t_pawn'), F('t_tank')]); ok(g.players[1].field.length === 1 && g.players[1].field[0].hp === maxHp(CARD.t_tank) - 3 && g.players[1].bore === 1, 'Server Wipe: 3 to each, +1 Boredom');
+  g = fresh(); g.players[0].hand = ['terrain_chaotic_battlefield']; g.players[0].field = [F('t_hit')]; g.players[1].field = [F('t_hit')]; g = apply(g, 0, { type: 'play', i: 0 });
+  ok(g.players[0].terrain === 'terrain_chaotic_battlefield' && statsOf(g, 0, g.players[0].field[0]).bonus === 2 && statsOf(g, 1, g.players[1].field[0]).bonus === 2, 'Chaotic Battlefield: +2 power on both sides');
+  g.players[1].hand = ['terrain_whipped_wonderland']; g.turn = 1; g.actions = 9; g = apply(g, 1, { type: 'play', i: 0 });
+  ok(!g.players[0].field.length && !g.players[1].field.length && g.players[0].terrain === null && g.players[1].terrain === 'terrain_whipped_wonderland', 'Clash: Chaotic Battlefield wipes both fields and leaves');
+  g = fresh(); g.players[0].terrain = 'terrain_whipped_wonderland'; g.players[0].field = [F('scrunge_custard')]; g.actions = 3; g = apply(g, 0, { type: 'attack', i: 0, m: 0 });
+  ok(g.actions === 3, 'Whipped Wonderland: a Butter attacking gets its Action back');
+  g = fresh(); g.players[0].terrain = 'terrain_whipped_wonderland'; g.players[1].terrain = 'terrain_whipped_wonderland'; ok(playCost(g, 0, CARD.scrunge_custard) === (CARD.scrunge_custard.cost ?? 1) - 1, 'Whipped Wonderland clash: Butters cost 1 less');
+  g = fresh(); g.players[0].terrain = 'terrain_chaotic_battlefield'; g.players[0].hand = ['terrain_whipped_wonderland']; g = apply(g, 0, { type: 'play', i: 0 }); ok(g.players[0].terrain === 'terrain_whipped_wonderland', 'a new Terrain replaces your old one');
   g = play1('item_spring_cleaning', [], [{ id: 'item_butter', turns: 2 }, { id: 'item_bee_swarm', turns: 3 }]); ok(g.players[1].effects.map(e => e.id).join() === 'item_butter' && g.players[0].hand.length === 1, 'Spring Cleaning: newest Item gone, draw 1');
   g = fresh(); g.players[1].hand = ['t_wall']; g.players[1].deck = Array(8).fill('t_wall'); g = apply(g, 0, { type: 'end' });
   ok(g.players[1].hand.length === 2, 'a card in hand: the usual 1 draw');

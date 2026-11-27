@@ -1,6 +1,6 @@
 // Render helpers shared by the mockups and the game. Each returns an HTML string.
 const esc = s => String(s).replace(/[&<>"']/g, ch => `&#${ch.charCodeAt(0)};`);
-const LABEL = { captain: 'Captain', character: 'Character', main: 'Main Character', bit: 'Item', evil: 'Evil' };
+const LABEL = { captain: 'Captain', character: 'Character', main: 'Main Character', bit: 'Item', evil: 'Evil', terrain: 'Terrain' };
 const kindOf = c => (c.main ? 'main' : c.type);
 
 // Custom icon set, 24x24. Filled glyphs unless wrapped in G() (outlined).
@@ -98,7 +98,7 @@ function renderCard(c, o = {}) {
   // Art: art/local/ on the owner's PC, decrypted from assets/ for members elsewhere (js/assets.js); until it's there the placeholder underneath shows.
   // Rainbow cards swap in the repainted art from js/rainbow.js: the cached result straight away, else processed on load (pages without it show the plain art).
   const rbw = /\bv-rainbow\b/.test(cls), rbOn = rbw && typeof RB !== 'undefined', rbUrl = rbOn && RB[c.art];
-  const art = `<span class="ph">${ICON[c.type]}</span>${c.art ? `<img ${assetSrc(rbUrl || c.art)} alt="" onerror="this.remove()"${rbOn ? ` data-art="${c.art}"${rbUrl ? ' data-rb="1"' : ' onload="rainbowize(this)"'}` : c.type === 'character' && !c.main ? ' onload="tone(this)"' : ''}${cropStyle(/\bv-full\b/.test(cls) ? c.cropFull : c.crop)}>` : ''}`; // full art has its own crop (cropFull; none = cover)
+  const art = `<span class="ph">${ICON[c.type] || ICON.forever}</span>${c.art ? `<img ${assetSrc(rbUrl || c.art)} alt="" onerror="this.remove()"${rbOn ? ` data-art="${c.art}"${rbUrl ? ' data-rb="1"' : ' onload="rainbowize(this)"'}` : c.type === 'character' && !c.main ? ' onload="tone(this)"' : ''}${cropStyle(/\bv-full\b/.test(cls) ? c.cropFull : c.crop)}>` : ''}`; // full art has its own crop (cropFull; none = cover)
   // Core numbers sit in one-size chips down the top right: the cost chip ends the title bar, HP (heart) and DEF (shield) stack under it on the art.
   const isChar = c.type === 'character';
   const hpTag = isChar ? `<span class="hp chip${hp < maxHp(c) ? ' hurt' : ''}" title="HP">${ICON.hp}${hp}</span>` : '';
@@ -106,7 +106,7 @@ function renderCard(c, o = {}) {
   const chips = isChar ? `<div class="chipstack">${hpTag}${defTag}</div>` : '';
   const body = isChar
     ? `${c.text ? `<div class="text passive">${c.text}</div>` : ''}<div class="moves">${c.moves.map(mv => renderMove(mv, o.bonus)).join('')}</div>`
-    : `<div class="text">${c.text}</div><div class="tag">${c.type === 'bit' ? (isInstant(c) ? `${ICON.instant}Instant` : uses ? `${ICON.uses}${uses} use${uses > 1 ? 's' : ''}` : `${ICON.time}${turns} turn${turns > 1 ? 's' : ''}`) : c.type === 'evil' ? `${ICON.forever}Forever` : `${ICON.captain}${c.style}`}</div>`;
+    : `<div class="text">${c.text}</div><div class="tag">${c.type === 'bit' ? (isInstant(c) ? `${ICON.instant}Instant` : uses ? `${ICON.uses}${uses} use${uses > 1 ? 's' : ''}` : `${ICON.time}${turns} turn${turns > 1 ? 's' : ''}`) : c.type === 'evil' ? `${ICON.forever}Forever` : c.type === 'terrain' ? `${ICON.forever}Terrain` : `${ICON.captain}${c.style}`}</div>`;
   const tv = c.type === 'character' && !c.main && TONE[assetUrl(c.art)]; // tone() keys by the src it loaded from
   // Foil finishes use the holo effect layers (vendor/holo/holo.css): v-holo = rare holo, v-rev = reverse holo, v-full = full-art ultra rare.
   const fin = /\bv-full\b/.test(cls) ? ' data-rarity="rare ultra" data-supertype="pokémon"' : /\bv-rev\b/.test(cls) ? ' data-rarity="reverse holo"' : /\bv-holo\b/.test(cls) ? ' data-rarity="rare holo"' : '';
@@ -147,8 +147,10 @@ function renderField(p, glow = [], who = 'me', stat, slots = 3) {
 }
 
 // Active Items/Evils: a pool of small readable cards (desktop); on phones an "Effects" button opens them in a sheet.
-const renderFx = (p, who = 'me') => `<div class="effects">${p.effects.length ? `<button class="fx-open" data-act="sheet" data-s="fx:${who}">${ICON.bit}Effects<b>${p.effects.length}</b></button>` : ''}
-  <div class="fx-pool">${p.effects.map((e, i) => renderCard(CARD[e.id], { cls: 'mini fxc', turns: e.turns, uses: e.uses, attrs: pick(who, 'fx', i) })).join('')}</div></div>`;
+// The Terrain sits first in the pool (tap to read it).
+const terrainCard = p => (p.terrain && CARD[p.terrain] ? renderCard(CARD[p.terrain], { cls: 'mini fxc terrain', attrs: `data-act="zoom" data-id="${p.terrain}" role="button" tabindex="0"` }) : '');
+const renderFx = (p, who = 'me') => { const n = p.effects.length + (p.terrain ? 1 : 0); return `<div class="effects">${n ? `<button class="fx-open" data-act="sheet" data-s="fx:${who}">${ICON.bit}Effects<b>${n}</b></button>` : ''}
+  <div class="fx-pool">${terrainCard(p)}${p.effects.map((e, i) => renderCard(CARD[e.id], { cls: 'mini fxc', turns: e.turns, uses: e.uses, attrs: pick(who, 'fx', i) })).join('')}</div></div>`; };
 
 // A light fan (at most ±3° and a 5px arc at the ends); CSS splays the cards across the hand's width and overlaps them only when they don't fit.
 // h8 / h10: big hands get smaller cards on phones, so more of each shows.

@@ -103,7 +103,7 @@ function viewDeck() {
 function viewBuild() {
   const d = deck(), n = count(d), list = CARDS.filter(c => ui.filter === 'all' || c.type === ui.filter);
   return `${header('Add Cards')}
-  <div class="panel neu filter-panel${ui.fopen ? ' open' : ''}">${filtersToggle()}<div class="fbody"><div class="chips">${['all', 'character', 'bit', 'evil'].filter(f => f !== 'evil' || CARDS.some(c => c.type === 'evil')).map(f =>
+  <div class="panel neu filter-panel${ui.fopen ? ' open' : ''}">${filtersToggle()}<div class="fbody"><div class="chips">${['all', 'character', 'bit', 'terrain', 'evil'].filter(f => f === 'all' || CARDS.some(c => c.type === f)).map(f =>
     `<button class="chip${ui.filter === f ? ' on' : ''}" data-act="filter" data-f="${f}">${f === 'all' ? 'All' : LABEL[f]}</button>`).join('')}</div></div></div>
   <div class="grid">${list.map(c => `<div class="cell${own(c.id) ? '' : ' locked'}">${typeof pile === 'function' ? pile(c.id, Math.min(3, own(c.id)), '', tappable('zoom', `data-id="${c.id}"`)) : renderCard(c, { attrs: tappable('zoom', `data-id="${c.id}"`) })}
     <div class="stepper neu"><button data-act="step" data-id="${c.id}" data-d="-1" aria-label="Remove ${esc(c.name)}">−</button><span>${d.cards[c.id] || 0}/${Math.min(c.main ? 1 : MAX_COPIES, own(c.id))}</span><button data-act="step" data-id="${c.id}" data-d="1" aria-label="Add ${esc(c.name)}">+</button></div></div>`).join('')}</div>
@@ -257,7 +257,7 @@ function overlay() {
   if (ui.sheet?.startsWith('fx:') && game) { // phone: a side's active Items/Evils, full size
     const who = ui.sheet.slice(3), t = game.players[who === 'me' ? me : 1 - me];
     return sheet(`<h2>${who === 'me' ? 'Your' : `${esc(t.name)}'s`} effects</h2>
-      <div class="grid fxs">${t.effects.map((e, i) => renderCard(CARD[e.id], { turns: e.turns, attrs: pick(who, 'fx', i) })).join('')}</div>
+      <div class="grid fxs">${t.terrain && CARD[t.terrain] ? renderCard(CARD[t.terrain], { attrs: `data-act="zoom" data-id="${t.terrain}" role="button" tabindex="0"` }) : ''}${t.effects.map((e, i) => renderCard(CARD[e.id], { turns: e.turns, attrs: pick(who, 'fx', i) })).join('')}</div>
       <button class="btn wide" data-act="close">Close</button>`);
   }
   if (!ui.zoom) return '';
@@ -424,7 +424,7 @@ function splash(id, tag, hold = 0) {
     d.addEventListener('pointerdown', e => { e.preventDefault(); end(); }); setTimeout(end, hold);
   });
 }
-const castTag = c => (c.type === 'captain' ? ['super', `Super! ${c.name}`] : c.type === 'evil' ? ['forever', 'Evil: stays until cleansed']
+const castTag = c => (c.type === 'captain' ? ['super', `Super! ${c.name}`] : c.type === 'evil' ? ['forever', 'Evil: stays until cleansed'] : c.type === 'terrain' ? ['forever', 'Terrain: stays in play']
   : isInstant(c) ? ['instant', 'Instant: used up'] : ['time', `Item: lasts ${c.dur} turn${c.dur > 1 ? 's' : ''}`]);
 // A thin streak from one element to another (spill-over travelling to the next Character or the Boredom meter).
 function streakFx(from, to) {
