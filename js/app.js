@@ -253,6 +253,7 @@ function overlay() {
     <button class="btn wide" data-act="close">Close</button>`);
   if (ui.sheet === 'adjust' && game) return adjustSheet();
   if (ui.sheet === 'super' && game) return superSheet();
+  if (ui.sheet === 'history' && game && !ui.zoom) return historySheet(); // a tapped card zooms over it
   if (ui.sheet?.startsWith('fx:') && game) { // phone: a side's active Items/Evils, full size
     const who = ui.sheet.slice(3), t = game.players[who === 'me' ? me : 1 - me];
     return sheet(`<h2>${who === 'me' ? 'Your' : `${esc(t.name)}'s`} effects</h2>
@@ -308,6 +309,13 @@ function superSheet() {
     <div class="row2"><button class="btn" data-act="close">Not now</button>${btn({ type: 'ability', i: -1 }, `${ICON.super}Use Super`, 'primary')}</div>`);
 }
 
+// Every card played and Super used this game (s.hist, js/game.js), newest first, with what it did. Tap a card to read it.
+function historySheet() {
+  const h = (game.hist || []).slice().reverse();
+  return sheet(`<h2>History</h2><div class="hist">${h.map(x => `<div class="hist-row neu-in${x.p === me ? '' : ' theirs'}">${renderCard(CARD[x.id], { cls: 'mini', attrs: `data-act="zoom" data-id="${x.id}" role="button" tabindex="0"` })}
+    <div><small>Turn ${x.t} · ${x.p === me ? 'You' : esc(game.players[x.p].name)}</small>${x.what.map(l => `<p>${esc(l)}</p>`).join('')}</div></div>`).join('') || '<p class="muted center">No cards played yet.</p>'}</div>
+    <button class="btn primary wide" data-act="close" style="margin-top:12px">Done</button>`);
+}
 function adjustSheet() {
   const g = game, cap = CARD[g.players[me].captain], live = g.turn === me && g.phase === 'play' && cap.ability && g.players[me].goof >= (cap.goof || 0) && !(cap.once && g.capUsed);
   const meters = [['goof', 'Creativity', 'goof'], ['bore', 'Boredom', 'bore']];
@@ -405,9 +413,16 @@ const banner = (html, cls) => { bannerQ = bannerQ.then(async () => {
   fxLayer.append(b); await sleep(950); setTimeout(() => b.remove(), 600);
 }); };
 // tag = [icon key, label] shown under the card, e.g. Instant vs timed Items.
-function splash(id, tag) {
-  const d = Object.assign(document.createElement('div'), { className: 'splash', innerHTML: renderCard(CARD[id]) + (tag ? `<div class="splash-tag">${ICON[tag[0]]}<span>${esc(tag[1])}</span></div>` : '') });
-  fxLayer.append(d); setTimeout(() => d.remove(), 1400);
+// hold (ms): the opponent's card stays up that long so it can be read before it takes effect; tap skips. Returns a promise then.
+const LINGER = 2200;
+function splash(id, tag, hold = 0) {
+  const d = Object.assign(document.createElement('div'), { className: `splash${hold ? ' hold' : ''}`, innerHTML: renderCard(CARD[id]) + (tag ? `<div class="splash-tag">${ICON[tag[0]]}<span>${esc(tag[1])}</span></div>` : '') + (hold ? '<small class="splash-skip">Tap to continue</small>' : '') });
+  fxLayer.append(d);
+  if (!hold) { setTimeout(() => d.remove(), 1400); return null; }
+  return new Promise(res => {
+    let done = false; const end = () => { if (done) return; done = true; d.classList.add('out'); setTimeout(() => d.remove(), 250); res(); };
+    d.addEventListener('pointerdown', e => { e.preventDefault(); end(); }); setTimeout(end, hold);
+  });
 }
 const castTag = c => (c.type === 'captain' ? ['super', `Super! ${c.name}`] : c.type === 'evil' ? ['forever', 'Evil: stays until cleansed']
   : isInstant(c) ? ['instant', 'Instant: used up'] : ['time', `Item: lasts ${c.dur} turn${c.dur > 1 ? 's' : ''}`]);
@@ -672,11 +687,11 @@ async function postAnimate(ev, prev, s) {
   for (const e of ev) {
     if (e.k === 'play') {
       flash(e.zone === 'field' ? fieldEl(e.p, e.i) : $app.querySelector(`.fxc[data-who="${whoOf(e.p)}"][data-i="${e.i}"]`), e.zone === 'field' ? 'slam' : 'pop', 700);
-      if (e.zone === 'field' && e.p !== me && e.id) splash(e.id, ['character', 'Enters the field']); // show the opponent's played Character
+      if (e.zone === 'field' && e.p !== me && e.id) await splash(e.id, ['character', 'Enters the field'], LINGER); // the opponent's Character, held long enough to read
     }
     if (e.k === 'cast') {
       const c = CARD[e.id];
-      if (c.type !== 'captain') splash(e.id, castTag(c)); // a Captain's Super had its cut-in instead
+      if (c.type !== 'captain') await splash(e.id, castTag(c), e.p !== me ? LINGER : 0); // a Captain's Super had its cut-in instead
       else {
         const cap = hudEl(e.p)?.querySelector('.cap'), target = ev.some(x => x.k === 'meter' && x.p !== e.p) ? 1 - e.p : e.p; // shake whoever it hit
         flash(cap, 'pop', 700); floatText(cap, 'Super!', 'super', 0, ICON.super); flash(hudEl(target), 'hit', 450);
@@ -920,7 +935,7 @@ document.addEventListener('click', e => {
 document.addEventListener('keydown', e => {
   if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('[data-act]:not(button)')) { e.preventDefault(); e.target.click(); }
   if (e.key === 'Enter' && e.target.id === 'join-code') join();
-  if (e.key === 'Escape' && (ui.zoom || ['captain', 'adjust', 'super'].includes(ui.sheet))) { ui.zoom = ui.sheet = null; render(); }
+  if (e.key === 'Escape' && (ui.zoom || ['captain', 'adjust', 'super', 'history'].includes(ui.sheet))) { ui.zoom = ui.sheet = null; render(); }
 });
 document.addEventListener('input', e => { if (e.target.id === 'join-code') { e.target.value = e.target.value.toUpperCase(); ui.joinCode = e.target.value; } });
 document.addEventListener('change', e => {

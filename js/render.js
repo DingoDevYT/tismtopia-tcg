@@ -167,7 +167,7 @@ function renderBoard(s, me, o = {}) {
     <div class="opp-hand">${renderCard(null).repeat(opp.hand.length)}</div>
     <div class="side">${renderHud(opp, 'opp')}${renderFx(opp, 'opp')}${renderField(opp, [], 'opp', stat(1 - me))}</div>
     <div class="mid neu">
-      <div class="deckn" role="img" aria-label="${you.deck.length} cards left in your deck">${ICON.cards}<b>${you.deck.length}</b></div>
+      <div class="mid-l"><div class="deckn" role="img" aria-label="${you.deck.length} cards left in your deck">${ICON.cards}<b>${you.deck.length}</b></div><button class="hist-btn" data-act="sheet" data-s="history" aria-label="History: cards played">${ICON.rules}</button></div>
       <div class="turn${s.turn === me ? '' : ' theirs'}"><b>${s.turn === me ? 'Your turn' : `${esc(opp.name)}'s turn`}</b>
         <div class="pips">${Array.from({ length: Math.max(2, s.actions) }, (_, i) => `<i class="${i < s.actions ? 'on' : ''}">${ICON.action}</i>`).join('')}</div></div>
       <button class="btn end" data-act="end"${live ? '' : ' disabled'}>End Turn</button>

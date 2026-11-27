@@ -86,7 +86,8 @@ function newGame(decks, names, rng = Math.random) {
 function apply(s0, p, a, rng = Math.random) {
   const s = structuredClone(s0);
   const me = s.players[p], opp = s.players[1 - p];
-  const say = t => { s.log.push(t); if (s.log.length > 60) s.log.shift(); };
+  const said = []; // this action's log lines, kept with the card in s.hist
+  const say = t => { said.push(t); s.log.push(t); if (s.log.length > 60) s.log.shift(); };
   let tag = null; // while a card effect runs: { src: { p, zone, i, id, m? }, when }, copied onto every event it causes (the UI's cause -> effect highlight)
   const ev = e => s.events.push(tag ? { ...e, ...tag } : e);
   const at = (arr, i) => { if (!Number.isInteger(i) || !arr[i]) throw new Error('That card is gone.'); return arr[i]; };
@@ -384,6 +385,8 @@ function apply(s0, p, a, rng = Math.random) {
   // Whoever reaches BORE_MAX Boredom is bored out of the game.
   const lost = [1 - s.turn, s.turn].find(i => s.players[i].bore >= BORE_MAX);
   if (lost !== undefined) { s.phase = 'over'; s.winner = 1 - lost; say(`${s.players[lost].name} got bored out. ${s.players[1 - lost].name} wins!`); }
+  // History: every card played and Super used, with what it did (the History sheet in js/app.js)
+  if (a.type === 'play' || a.type === 'ability') { (s.hist ||= []).push({ p, id: a.type === 'play' ? s0.players[p].hand[a.i] : me.captain, t: s.turnNo, what: said }); if (s.hist.length > 40) s.hist.shift(); }
   s.seq++;
   return s;
 }
