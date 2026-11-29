@@ -104,12 +104,12 @@ function botSpell(g, p) {
 // Silver: the practice bot's plan (js/app.js botMove): free boosts, Super when ready, a Character, then the strongest attack per Action.
 function rkGold(g, p) {
   const B = g.players[p], n = g.actions, all = B.field.map((_, i) => i);
-  const hc = B.hand.findIndex(id => CARD[id].type === 'character'), canPlay = hc >= 0 && B.field.length < fieldMax(g);
+  const hc = B.hand.findIndex(id => CARD[id].type === 'character' && playCost(g, p, CARD[id]) <= n), canPlay = hc >= 0 && B.field.length < fieldMax(g);
   const moves = all.flatMap(i => CARD[B.field[i].id].moves.map((mv, m) => ({ i, m, mv, c: moveCost(g, p, mv) }))).filter(x => !moveBlock(g, p, B.field[x.i], x.m));
   const boost = moves.find(x => x.mv.ability && x.c === 0), attacks = moves.filter(x => !x.mv.ability), abil = moves.find(x => x.mv.ability);
   const spell = botSpell(g, p), cap = CARD[B.captain];
   if (boost) return { type: 'attack', i: boost.i, m: boost.m };
-  if (cap.ability && B.goof >= (cap.goof || 0) && !(cap.once && g.capUsed)) return { type: 'ability', i: -1 };
+  if (cap.ability && B.goof >= (cap.goof || 0) && !(cap.once && g.capUsed) && !modSum(g, 1 - p, 'oppNoSuper')) return { type: 'ability', i: -1 };
   if (n >= 2 && canPlay) return { type: 'play', i: hc };
   if (attacks.length) { const x = rkBest(attacks, x => x.mv.power / x.c + x.mv.power * 0.1); return { type: 'attack', i: x.i, m: x.m }; }
   if (spell >= 0) return { type: 'play', i: spell };

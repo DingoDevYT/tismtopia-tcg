@@ -211,7 +211,7 @@ function botMove() {
     a = { type: 'defend', i: best(all.filter(i => canBlock(g, 1, i)), i => { const d = Math.max(0, pw - statsOf(g, 1, B.field[i]).def); return (d < B.field[i].hp ? 100 : 0) - d * 10 + B.field[i].hp; }) }; // shy Characters can't block (canBlock)
     if (typeof rkOrder === 'function') a.order = rkOrder(g, 1, a.i); // least-loss spill order (js/ranked.js)
   } else if (g.turn === 1 && g.phase === 'play') {
-    const hc = B.hand.findIndex(id => CARD[id].type === 'character'), canPlay = hc >= 0 && B.field.length < fieldMax(g);
+    const hc = B.hand.findIndex(id => CARD[id].type === 'character' && playCost(g, 1, CARD[id]) <= n), canPlay = hc >= 0 && B.field.length < fieldMax(g);
     // Every move it can afford right now; attacks score by power per Action, abilities are a fallback.
     const moves = all.flatMap(i => CARD[B.field[i].id].moves.map((mv, m) => ({ i, m, mv, c: moveCost(g, 1, mv) })))
       .filter(x => !moveBlock(g, 1, B.field[x.i], x.m));
@@ -220,7 +220,7 @@ function botMove() {
     const spell = typeof botSpell === 'function' ? botSpell(g, 1) : B.hand.findIndex(id => CARD[id].type !== 'character' && playCost(g, 1, CARD[id]) <= n); // js/ranked.js: skips useless removal and bad Terrains
     const cap = CARD[B.captain];
     if (boost) a = { type: 'attack', i: boost.i, m: boost.m };
-    else if (cap.ability && B.goof >= (cap.goof || 0) && !(cap.once && g.capUsed)) a = { type: 'ability', i: -1 };
+    else if (cap.ability && B.goof >= (cap.goof || 0) && !(cap.once && g.capUsed) && !modSum(g, 0, 'oppNoSuper')) a = { type: 'ability', i: -1 };
     else if (n >= 2 && canPlay) a = { type: 'play', i: hc };
     else if (attacks.length) { const x = attacks[best(attacks.map((_, k) => k), k => attacks[k].mv.power / attacks[k].c + attacks[k].mv.power * 0.1)]; a = { type: 'attack', i: x.i, m: x.m }; }
     else if (spell >= 0) a = { type: 'play', i: spell };
