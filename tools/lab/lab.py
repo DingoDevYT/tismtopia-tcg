@@ -143,6 +143,47 @@ def card_impact(path, cat, limit=200000):
     return [(name[f], float(w[i] / 4), int(seen[i]), f.replace('cap:', '')) for i, f in enumerate(feats) if seen[i] > 0], len(rows)  # (name, effect, seen, card id)
 
 
+def meta_analysis(path, names, keys):
+    """Head-to-head grid between the given decks (row deck's win rate vs column deck), and the game-theory 'best mix':
+    the mixture of these decks no single deck beats on average (a Nash equilibrium of the symmetric zero-sum matchup game,
+    found by fictitious play). Decks with weight in the mix are the real metagame; a cycle shows up as several sharing it."""
+    import numpy as np
+    db = sqlite3.connect(path); ix = {k: i for i, k in enumerate(keys)}; n = len(keys)
+    W = np.zeros((n, n)); N = np.zeros((n, n))
+    q = ','.join('?' * n)
+    for a, b, w, cnt in db.execute(f'SELECT a, b, winner, COUNT(*) FROM games WHERE winner >= 0 AND a IN ({q}) AND b IN ({q}) GROUP BY a, b, winner', keys + keys):
+        i, j = ix[a], ix[b]; N[i, j] += cnt; N[j, i] += cnt
+        if w == 0: W[i, j] += cnt
+        else: W[j, i] += cnt
+    db.close()
+    P = np.where(N > 0, (W + 1) / (N + 2), 0.5)  # a little smoothing so thin pairings sit near 50%
+    np.fill_diagonal(P, 0.5)
+    A = P - 0.5; counts = np.zeros(n); x = np.ones(n) / n
+    for t in range(4000):  # fictitious play: each round, best-respond to the mix so far
+        counts[np.argmax(A @ x)] += 1; x = counts / counts.sum()
+    grid = [[round(float(P[i, j]), 3) if N[i, j] else None for j in range(n)] for i in range(n)]
+    return {'names': names, 'keys': keys, 'grid': grid, 'games': [[int(N[i, j]) for j in range(n)] for i in range(n)],
+            'mix': sorted(([names[i], round(float(x[i]), 3), keys[i]] for i in range(n) if x[i] > 0.01), key=lambda r: -r[1])}
+
+
+def balance_alerts(st, impact):
+    """Red flags, only when the data is confident: the 95% range has to clear the threshold, not just the estimate."""
+    out = []
+    for c in st.get('captains', []):
+        if c['n'] >= 500 and c['lo'] > 0.55: out.append(['high', f"Captain {c['name']} is too strong: wins {100 * c['p']:.1f}% (at least {100 * c['lo']:.1f}%)."])
+        if c['n'] >= 500 and c['hi'] < 0.45: out.append(['high', f"Captain {c['name']} is too weak: wins {100 * c['p']:.1f}% (at most {100 * c['hi']:.1f}%)."])
+    f = st.get('first', {})
+    if f.get('n', 0) >= 2000 and (f['lo'] > 0.53 or f['hi'] < 0.47): out.append(['mid', f"Turn order isn't fair: the first player wins {100 * f['p']:.1f}%."])
+    for d in st.get('top', [])[:5]:
+        if d['games'] >= 200 and d['lo'] > 0.65: out.append(['mid', f"{d['name']} ({d['captain']}) dominates: wins {100 * d['p']:.0f}% (at least {100 * d['lo']:.0f}%)."])
+    if impact:
+        for nm, e, seen, cid in impact['best'] + impact['worst']:
+            if seen >= 20000 and e > 0.05: out.append(['mid', f"{nm} looks too strong: each copy adds about {100 * e:.1f}% win chance."])
+            if seen >= 20000 and e < -0.05: out.append(['low', f"{nm} looks too weak: each copy costs about {100 * -e:.1f}% win chance."])
+    if st.get('games', 0) >= 2000 and st.get('unfinished', 0) / st['games'] > 0.01: out.append(['low', f"{100 * st['unfinished'] / st['games']:.1f}% of games hit the 200-turn cap (stalemates)."])
+    return out or [['ok', 'No balance red flags with the data so far.']]
+
+
 # ---------------- the lab ----------------
 class Lab:
     """One run at a time. Status: idle -> running <-> paused -> idle. All counters the dashboard shows live in memory."""
@@ -150,7 +191,7 @@ class Lab:
     def __init__(self, cat):
         self.cat = cat; self.lock = threading.RLock(); self.status = 'idle'; self.settings = dict(DEFAULTS); self.path = None
         self.capname = {c['id']: c['name'] for c in cat['captains']}; self.cardname = card_names(cat)
-        self.reset_counters(); self.impact = None; self.impact_at = 0; self.matchups = []; self.log = []
+        self.reset_counters(); self.impact = None; self.impact_at = 0; self.meta = None; self.matchups = []; self.log = []
         self.thread = None; self.stop_ev = threading.Event(); self.pause_ev = threading.Event(); self.manual = queue.Queue()
 
     def reset_counters(self):
@@ -299,7 +340,7 @@ class Lab:
             if m['left'] <= 0: m['done'] = True; self.say(f'matchup #{m["id"]} done: {m["w"]}-{m["l"]}')
 
     # --- what the dashboard reads ---
-    def state(self):
+    def state(self, light=False):
         st = {'status': self.status, 'settings': self.settings, 'defaults': DEFAULTS, 'cores': os.cpu_count(), 'run': os.path.basename(self.path or '')[:-7] if self.path else None,
               'runs': self.runs(), 'games': self.games, 'session_games': self.run_games, 'elapsed': time.time() - self.t0 if self.status != 'idle' else 0,
               'rate': self.rate, 'decks_alive': self.decks_alive, 'log': self.log[::-1], 'impact': self.impact, 'impact_at': self.impact_at,
@@ -317,6 +358,7 @@ class Lab:
                     top.append({'key': k, 'name': nm, 'captain': self.capname.get(cap, cap), 'cap_id': cap, 'elo': round(elo), 'p': p, 'lo': lo, 'hi': hi, 'games': g, 'alive': alive, 'anchor': anchor,
                                 'cards': sorted(([self.cardname.get(c, c), n, c] for c, n in cards.items()), key=lambda x: (-x[1], x[0]))})
                 st['top'] = top
+                st['decks_tried'] = db.execute('SELECT COUNT(*) FROM decks WHERE games > 0').fetchone()[0]  # every deck that has played, not just the live pool
                 st['prebuilt'] = [{'id': d['id'], 'name': d['name']} for d in self.cat['prebuilt']]
                 # how often each card shows up in the 10 best rated decks: the statistically favoured build
                 common = {}
@@ -324,6 +366,7 @@ class Lab:
                     for c, n, cid in d['cards']: common[cid] = common.get(cid, 0) + n
                 st['core'] = sorted(([self.cardname.get(c, c), round(n / max(1, min(10, len(top))), 2), c] for c, n in common.items()), key=lambda x: -x[1])[:24]
             finally: db.close()
+        if not light: st['meta'] = self.meta; st['alerts'] = balance_alerts(st, self.impact)
         return st
 
     def impact_loop(self):  # recompute the card regression about once a minute while there's new data
@@ -336,6 +379,8 @@ class Lab:
                     if r:
                         res, n = r; res.sort(key=lambda x: -x[1])
                         self.impact = {'n': n, 'best': res[:15], 'worst': res[-12:][::-1]}; self.impact_at = time.time(); last_n = self.games
+                    top = self.state(light=True).get('top', [])[:10]
+                    if len(top) >= 3: self.meta = meta_analysis(self.path, [d['name'] for d in top], [d['key'] for d in top])
                 except Exception as e: self.say('analysis error: ' + str(e)[:120])
 
 

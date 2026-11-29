@@ -107,6 +107,14 @@
   .dv-c .card { position: relative; z-index: 1; }
   @media (max-width: 620px) { .dv-head { grid-template-columns: 1fr; justify-items: center; text-align: center; } .dv-grid { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); } .dv-c .card { --cw: 104px; } }
   #awDeck { cursor: pointer; }
+  .alerts { display: flex; flex-wrap: wrap; gap: 8px; }
+  .alert { display: flex; align-items: center; gap: 8px; padding: 7px 12px; border-radius: 12px; font-size: 13px; background: var(--well); box-shadow: var(--inset); }
+  .alert::before { content: ''; width: 9px; height: 9px; border-radius: 50%; flex: none; background: var(--c); box-shadow: 0 0 8px var(--c); }
+  .alert.high { --c: #f2737c; } .alert.mid { --c: #f2b51e; } .alert.low { --c: #74a8f2; } .alert.ok { --c: #3fd68f; }
+  .hm { border-collapse: separate; border-spacing: 3px; font-size: 12px; } .hm th { font-weight: 800; color: var(--muted); padding: 2px 4px; max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hm th.r { text-align: right; } .hm th.c { writing-mode: vertical-rl; transform: rotate(180deg); height: 96px; text-align: left; }
+  .hm td { width: 40px; height: 30px; border-radius: 7px; text-align: center; font-weight: 800; font-variant-numeric: tabular-nums; color: #101320; transition: background .8s; cursor: default; }
+  .hm td.self { background: transparent !important; color: var(--muted); }
 </style></head>
 <body>
 <div class="lab-top">
@@ -128,11 +136,17 @@
     <div class="tile"><small>Average game</small><b data-tw="turns" data-f="turns">–</b><em id="tUnf"></em></div>
   </section>
 
+  <section class="lab-panel s12"><div class="lab-h">Balance alerts <small>raised only when the 95% range clears the line</small></div><div id="alerts" class="alerts"><span class="muted">Waiting for data…</span></div></section>
+
   <section class="lab-panel s7"><div class="lab-h">The favoured build <small>average copies across the 10 best decks</small></div><div id="core" class="muted">–</div></section>
   <section class="lab-panel s5"><div class="lab-h">Captains <small>win rate · whisker = 95% range</small></div><div id="caps" class="muted">–</div></section>
 
   <section class="lab-panel s12"><div class="lab-h">Leaderboard <small>tap a deck for its list · pre-built decks stay in as yardsticks</small></div>
     <div style="overflow:auto"><table class="lab-t"><thead><tr><th></th><th>Deck</th><th>Captain</th><th class="n">Elo</th><th class="n">Win rate</th><th class="n">95% range</th><th class="n">Games</th></tr></thead><tbody id="top"></tbody></table></div></section>
+
+  <section class="lab-panel s8"><div class="lab-h">Matchups <small>row deck's win rate against column deck · top 10</small></div><div id="grid" class="muted">Appears with the card analysis (~1,500 games).</div></section>
+  <section class="lab-panel s4"><div class="lab-h">The best mix <small>game theory: the deck mix nothing beats</small></div><div id="mix" class="muted">–</div>
+    <p class="muted" style="font-size:12px;margin:10px 0 0">If one deck takes it all, it's the deck to beat. Several sharing it means a rock-paper-scissors cycle: each is countered by another.</p></section>
 
   <section class="lab-panel s6"><div class="lab-h">What wins <small id="impMeta">card impact appears after ~1,500 games</small></div><div id="imp"></div></section>
   <section class="lab-panel s6"><div class="lab-h">Fire off a matchup</div>
@@ -239,7 +253,7 @@ function render() {
 
   // tiles
   $('tSession').textContent = busy ? `${fmt(s.session_games)} this session` : ''; tw('rate', s.rate.at(-1) || 0); $('spark').innerHTML = spark(s.rate);
-  $('tTime').textContent = busy ? dur(s.elapsed) : '–'; $('tDecks').textContent = s.decks_alive ? `${s.decks_alive} decks in the pool` : '';
+  $('tTime').textContent = busy ? dur(s.elapsed) : '–'; $('tDecks').textContent = s.decks_alive ? `${fmt(s.decks_tried || 0)} decks tried · ${s.decks_alive} in the live pool` : '';
   if (s.first.n) { tw('first', s.first.p); $('tFirstCI').textContent = `likely ${pc(s.first.lo)}–${pc(s.first.hi)}`; }
   if (s.games) { tw('turns', s.avg_turns); $('tUnf').textContent = s.unfinished ? `${fmt(s.unfinished)} hit the turn cap` : 'none hit the turn cap'; }
 
@@ -274,6 +288,11 @@ function render() {
   $('mGo').disabled = !busy;
   $('mList').innerHTML = s.matchups.map(m => `<div class="mrow"><span>#${m.id} ${H(m.a)} vs ${H(m.b)} · tier ${m.tier}</span><span>${m.error ? H(m.error) : `${m.w}–${m.l} ${m.n ? '(' + pc(m.w / m.n) + ')' : ''}${m.done ? '' : ` · ${m.parts - m.left}/${m.parts}`}`}</span></div>`).join('') || '<div class="muted" style="font-size:13px">Pick two decks (or one against the whole pool) while a run is going.</div>';
   $('log').textContent = s.log.join('\n');
+  if (s.alerts) $('alerts').innerHTML = s.alerts.map(([lvl, msg]) => `<span class="alert ${lvl}">${H(msg)}</span>`).join('');
+  if (s.meta) { const m = s.meta, col = p => { const t = Math.max(-1, Math.min(1, (p - .5) / .3)); return t >= 0 ? `hsl(145 ${55 + 25 * t}% ${78 - 30 * t}%)` : `hsl(356 ${55 - 25 * t}% ${78 + 30 * t}%)`; };
+    $('grid').className = ''; $('grid').innerHTML = `<div style="overflow:auto"><table class="hm"><tr><th></th>${m.names.map(n => `<th class="c" title="${H(n)}">${H(n)}</th>`).join('')}</tr>`
+      + m.grid.map((row, i) => `<tr><th class="r" title="${H(m.names[i])}">${H(m.names[i])}</th>${row.map((p, j) => i === j ? '<td class="self">–</td>' : p == null ? '<td class="self">·</td>' : `<td style="background:${col(p)}" title="${H(m.names[i])} vs ${H(m.names[j])}: ${pc(p)} over ${m.games[i][j]} games">${Math.round(100 * p)}</td>`).join('')}</tr>`).join('') + '</table></div>';
+    $('mix').className = ''; $('mix').innerHTML = m.mix.map(([n, w, k]) => bar('mix:' + k, n, w, null, null, 'pct0', 'gold')).join(''); }
   if (dvKey) drawDeck(false);
 }
 async function tick() { try { S = await (await fetch('/api/state')).json(); polled = Date.now(); render(); } catch (e) { $('status').textContent = 'lab offline'; $('status').className = 'lab-pill'; } }
