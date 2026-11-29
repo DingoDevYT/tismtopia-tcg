@@ -36,7 +36,7 @@
   .award::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(80% 55% at 50% 38%, var(--aw, rgba(63,203,226,.18)), transparent 70%); }
   .award .ribbon { position: relative; font-family: Yellowtail, cursive; font-size: 28px; line-height: 1; color: var(--aw-ink, var(--glow)); }
   .award .ribbon small { display: block; font-family: 'M PLUS Rounded 1c', sans-serif; font-size: 11px; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-top: 4px; }
-  .award .art { position: relative; display: grid; place-items: center; min-height: 250px; }
+  .award .aw-art { position: relative; display: grid; place-items: center; min-height: 250px; }
   .award .card { --cw: 170px; animation: labIn .6s cubic-bezier(.2,.9,.3,1); transition: transform .3s; } .award .card:hover { transform: translateY(-4px) rotate(-1deg); }
   @keyframes labIn { from { opacity: 0; transform: translateY(18px) scale(.92); } }
   .award .stat { position: relative; display: grid; gap: 2px; } .award .stat b { font-size: 30px; font-weight: 900; font-variant-numeric: tabular-nums; color: var(--ink); line-height: 1.1; }
@@ -73,7 +73,7 @@
   .lab-t tr:nth-child(1) .rank { background: #f2b51e; color: #3a2a00; box-shadow: none; }
   .lab-t tr.cards td { white-space: normal; padding: 6px 8px 12px 50px; }
   .chip { display: inline-block; margin: 2px; padding: 2px 9px; border-radius: 99px; background: var(--well); box-shadow: var(--inset); font-size: 12px; } .chip b { color: #f2b51e; }
-  .tag { font-size: 10px; padding: 2px 8px; border-radius: 99px; margin-left: 6px; background: var(--pill); color: #fff; vertical-align: 1px; }
+  .dtag { font-size: 10px; padding: 2px 8px; border-radius: 99px; margin-left: 6px; background: var(--pill); color: #fff; vertical-align: 1px; }
 
   .lab-f { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px 14px; }
   .lab-f label, .lab-row label { display: grid; gap: 5px; font-size: 11px; font-weight: 900; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
@@ -84,6 +84,29 @@
   .mrow { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; border-top: 1px solid rgba(255,255,255,.05); font-size: 13px; }
   .lab-log { font: 12px ui-monospace, Consolas, monospace; color: var(--muted); max-height: 170px; overflow: auto; white-space: pre-wrap; background: var(--well); box-shadow: var(--inset); border-radius: 14px; padding: 10px 12px; }
   .muted { color: var(--muted); }
+
+  /* deck viewer: the whole list as real cards */
+  .dv { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 18px; background: rgba(8,10,16,.72); backdrop-filter: blur(6px); animation: dvIn .2s ease-out; }
+  @keyframes dvIn { from { opacity: 0; } }
+  .dv-box { width: min(1180px, 100%); max-height: calc(100vh - 36px); overflow: auto; background: var(--surface); border-radius: 26px; box-shadow: 0 30px 80px rgba(0,0,0,.6); padding: 20px 22px 26px; }
+  .dv-head { display: grid; grid-template-columns: auto 1fr auto; gap: 20px; align-items: center; }
+  .dv-head .card { --cw: 150px; }
+  .dv-head h2 { margin: 0; font-family: Yellowtail, cursive; font-weight: 400; font-size: 40px; line-height: 1; color: var(--accent); }
+  .dv-head .meta { color: var(--muted); font-size: 13px; margin-top: 4px; }
+  .dv-nums { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 12px; }
+  .dv-nums div { background: var(--well); box-shadow: var(--inset); border-radius: 14px; padding: 8px 12px; } .dv-nums small { display: block; color: var(--muted); font-size: 11px; font-weight: 900; text-transform: uppercase; letter-spacing: .05em; } .dv-nums b { font-size: 20px; font-variant-numeric: tabular-nums; }
+  .dv-curve { display: flex; align-items: end; gap: 6px; height: 74px; } .dv-curve div { display: grid; justify-items: center; gap: 3px; font-size: 11px; color: var(--muted); }
+  .dv-curve i { display: block; width: 22px; border-radius: 6px 6px 3px 3px; background: linear-gradient(180deg, #f2b51e, #c98a00); }
+  .dv-x { align-self: start; }
+  .dv-sec { margin: 18px 0 8px; font-size: 12px; font-weight: 900; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); }
+  .dv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 14px; justify-items: center; }
+  .dv-c { position: relative; } .dv-c .card { --cw: 128px; }
+  .dv-c .n { position: absolute; z-index: 3; right: -6px; top: -6px; min-width: 30px; padding: 3px 8px; border-radius: 99px; text-align: center; font-weight: 900; font-size: 14px; color: #3a2a00; background: #f2b51e; box-shadow: 0 3px 8px rgba(0,0,0,.4); }
+  .dv-c.x2::before, .dv-c.x3::before, .dv-c.x3::after { content: ''; position: absolute; inset: 0; border-radius: 6%; background: #d6dbe6; box-shadow: 0 2px 6px rgba(0,0,0,.35); }
+  .dv-c.x2::before, .dv-c.x3::before { transform: translate(5px, 5px); } .dv-c.x3::after { transform: translate(10px, 10px); z-index: -1; }
+  .dv-c .card { position: relative; z-index: 1; }
+  @media (max-width: 620px) { .dv-head { grid-template-columns: 1fr; justify-items: center; text-align: center; } .dv-grid { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); } .dv-c .card { --cw: 104px; } }
+  #awDeck { cursor: pointer; }
 </style></head>
 <body>
 <div class="lab-top">
@@ -92,10 +115,10 @@
 </div>
 <div class="lab">
   <div class="lab-title"><b>The breakdown</b><span id="sub">Start a run to see what wins.</span></div>
-  <section class="lab-panel award gold s3" id="awDeck"><div class="ribbon">Best deck<small>highest rated</small></div><div class="art"><div class="empty">Decks need some games first</div></div><div class="stat"></div></section>
-  <section class="lab-panel award blue s3" id="awCard"><div class="ribbon">Best card<small>most wins per copy</small></div><div class="art"><div class="empty">Needs ~1,500 games</div></div><div class="stat"></div></section>
-  <section class="lab-panel award pink s3" id="awCap"><div class="ribbon">Best Captain<small>highest win rate</small></div><div class="art"><div class="empty">Waiting for games</div></div><div class="stat"></div></section>
-  <section class="lab-panel award grey s3" id="awWorst"><div class="ribbon">Weakest card<small>loses the most per copy</small></div><div class="art"><div class="empty">Needs ~1,500 games</div></div><div class="stat"></div></section>
+  <section class="lab-panel award gold s3" id="awDeck"><div class="ribbon">Best deck<small>highest rated</small></div><div class="aw-art"><div class="empty">Decks need some games first</div></div><div class="stat"></div></section>
+  <section class="lab-panel award blue s3" id="awCard"><div class="ribbon">Best card<small>most wins per copy</small></div><div class="aw-art"><div class="empty">Needs ~1,500 games</div></div><div class="stat"></div></section>
+  <section class="lab-panel award pink s3" id="awCap"><div class="ribbon">Best Captain<small>highest win rate</small></div><div class="aw-art"><div class="empty">Waiting for games</div></div><div class="stat"></div></section>
+  <section class="lab-panel award grey s3" id="awWorst"><div class="ribbon">Weakest card<small>loses the most per copy</small></div><div class="aw-art"><div class="empty">Needs ~1,500 games</div></div><div class="stat"></div></section>
 
   <section class="tiles">
     <div class="tile"><small>Games played</small><b id="tGames">0</b><em id="tSession"></em></div>
@@ -162,7 +185,7 @@ const spark = v => { if (v.length < 2) return ''; const m = Math.max(...v, 1); r
 const dur = s => { s = Math.floor(s); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return h ? `${h}h ${m}m` : `${m}m ${s % 60}s`; };
 
 // an award panel: the card art only re-renders when the winner changes (no flicker); its numbers tween
-function award(id, key, artHtml, stat) { const el = $(id), a = el.querySelector('.art');
+function award(id, key, artHtml, stat) { const el = $(id), a = el.querySelector('.aw-art');
   if (a.dataset.k !== key) { a.dataset.k = key; a.innerHTML = artHtml; }
   el.querySelector('.stat').innerHTML = stat; }
 
@@ -174,7 +197,33 @@ $('bNew').onclick = () => post('start', { settings: settings(), fresh: true });
 $('bPause').onclick = () => post(S.status === 'paused' ? 'resume' : 'pause');
 $('bStop').onclick = () => post('stop');
 $('mGo').onclick = () => post('matchup', { a: $('mA').value, b: $('mB').value, games: +$('mN').value, tier: +$('mT').value });
-$('top').addEventListener('click', e => { const r = e.target.closest('tr.deck'); if (!r) return; open.has(r.dataset.k) ? open.delete(r.dataset.k) : open.add(r.dataset.k); render(); });
+// ---- deck viewer: the list as real cards, grouped by type, with a cost curve; numbers keep updating while it's open ----
+let dvKey = null;
+const openDeck = k => { dvKey = k; drawDeck(true); };
+const closeDeck = () => { dvKey = null; document.querySelector('.dv')?.remove(); };
+function drawDeck(fresh) {
+  const d = dvKey && (S.top || []).find(x => x.key === dvKey); if (!d) return closeDeck();
+  let el = document.querySelector('.dv');
+  tw('dv:p', d.p); tw('dv:elo', d.elo);
+  if (fresh || !el || el.dataset.k !== d.key) {
+    el?.remove();
+    const C = id => (typeof CARD !== 'undefined' && CARD[id]) || { type: 'bit', cost: 1 };
+    const groups = [['Characters', c => C(c[2]).type === 'character'], ['Items', c => C(c[2]).type === 'bit' || C(c[2]).type === 'evil'], ['Terrains', c => C(c[2]).type === 'terrain']];
+    const curve = [0, 1, 2, 3, 4, 5].map(k => d.cards.reduce((n, c) => n + ((Math.min(5, C(c[2]).cost ?? 1) === k) ? c[1] : 0), 0)), cmax = Math.max(...curve, 1);
+    const sec = ([title, test]) => { const list = d.cards.filter(test).sort((a, b) => (C(a[2]).cost ?? 1) - (C(b[2]).cost ?? 1) || a[0].localeCompare(b[0])); if (!list.length) return '';
+      return `<div class="dv-sec">${title} · ${list.reduce((n, c) => n + c[1], 0)}</div><div class="dv-grid">${list.map(([nm, n, id]) => `<div class="dv-c x${n}">${card(id)}<span class="n">×${n}</span></div>`).join('')}</div>`; };
+    document.body.insertAdjacentHTML('beforeend', `<div class="dv" data-k="${d.key}"><div class="dv-box">
+      <div class="dv-head">${card(d.cap_id)}<div><h2>${H(d.name)}</h2><div class="meta">Captain ${H(d.captain)}${d.anchor ? ' · pre-built deck' : ''}${!d.alive ? ' · retired from the pool' : ''}</div>
+        <div class="dv-nums"><div><small>Win rate</small><b data-tw="dv:p" data-f="pct">${pc(d.p)}</b></div><div><small>Elo</small><b data-tw="dv:elo" data-f="elo">${d.elo}</b></div><div><small>95% range</small><b class="dv-ci">${pc(d.lo, 0)}–${pc(d.hi, 0)}</b></div><div><small>Games</small><b class="dv-g">${fmt(d.games)}</b></div></div></div>
+        <div style="display:grid;gap:8px;justify-items:end"><button class="lab-btn dv-x">Close</button><div class="dv-curve" title="Cards by Action cost">${curve.map((n, k) => `<div><span>${n || ''}</span><i style="height:${(n / cmax) * 46 + 2}px"></i>${k}${k === 5 ? '+' : ''}</div>`).join('')}</div><small class="muted">cost curve</small></div></div>
+      ${groups.map(sec).join('')}</div></div>`);
+    el = document.querySelector('.dv');
+    el.addEventListener('click', e => { if (e.target === el || e.target.closest('.dv-x')) closeDeck(); });
+  } else { el.querySelector('.dv-ci').textContent = `${pc(d.lo, 0)}–${pc(d.hi, 0)}`; el.querySelector('.dv-g').textContent = fmt(d.games); }
+}
+addEventListener('keydown', e => { if (e.key === 'Escape') closeDeck(); });
+$('top').addEventListener('click', e => { const r = e.target.closest('tr.deck'); if (r) openDeck(r.dataset.k); });
+$('awDeck').addEventListener('click', () => { const d = (S.top || [])[0]; if (d) openDeck(d.key); });
 
 function render() {
   const s = S, st = s.status, busy = st === 'running' || st === 'paused', top = s.top || [];
@@ -215,7 +264,7 @@ function render() {
 
   // leaderboard
   $('top').innerHTML = top.map((d, i) => { tw('top:' + d.key, d.p); tw('elo:' + d.key, d.elo);
-    return `<tr class="deck" data-k="${d.key}"><td><span class="rank">${i + 1}</span></td><td>${H(d.name)}${d.anchor ? '<span class="tag">pre-built</span>' : ''}${!d.alive ? '<span class="tag">retired</span>' : ''}</td><td>${H(d.captain)}</td>
+    return `<tr class="deck" data-k="${d.key}"><td><span class="rank">${i + 1}</span></td><td>${H(d.name)}${d.anchor ? '<span class="dtag">pre-built</span>' : ''}${!d.alive ? '<span class="dtag">retired</span>' : ''}</td><td>${H(d.captain)}</td>
       <td class="n" data-tw="elo:${d.key}" data-f="elo">${fmt(TW.get('elo:' + d.key).cur)}</td><td class="n" data-tw="top:${d.key}" data-f="pct">${pc(TW.get('top:' + d.key).cur)}</td><td class="n">${pc(d.lo, 0)}–${pc(d.hi, 0)}</td><td class="n">${fmt(d.games)}</td></tr>`
       + (open.has(d.key) ? `<tr class="cards"><td colspan="7">${d.cards.map(([c, n]) => `<span class="chip"><b>${n}×</b> ${H(c)}</span>`).join('')}</td></tr>` : ''); }).join('') || '<tr><td colspan="7" class="muted">No rated decks yet.</td></tr>';
 
@@ -225,6 +274,7 @@ function render() {
   $('mGo').disabled = !busy;
   $('mList').innerHTML = s.matchups.map(m => `<div class="mrow"><span>#${m.id} ${H(m.a)} vs ${H(m.b)} · tier ${m.tier}</span><span>${m.error ? H(m.error) : `${m.w}–${m.l} ${m.n ? '(' + pc(m.w / m.n) + ')' : ''}${m.done ? '' : ` · ${m.parts - m.left}/${m.parts}`}`}</span></div>`).join('') || '<div class="muted" style="font-size:13px">Pick two decks (or one against the whole pool) while a run is going.</div>';
   $('log').textContent = s.log.join('\n');
+  if (dvKey) drawDeck(false);
 }
 async function tick() { try { S = await (await fetch('/api/state')).json(); polled = Date.now(); render(); } catch (e) { $('status').textContent = 'lab offline'; $('status').className = 'lab-pill'; } }
 tick(); setInterval(tick, 1000);
