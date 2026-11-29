@@ -717,7 +717,7 @@ async function postAnimate(ev, prev, s) {
       flash(h?.querySelector(`.meter.${e.key}`), 'bump', 600); flash(h?.querySelector(`.meter.${e.key}`), 'hl', 1400);
       floatText(h?.querySelector('.meters'), `${e.n > 0 ? '+' : '−'}${Math.abs(e.n)} ${e.key === 'goof' ? 'Creativity' : 'Boredom'}`, e.key, stack(h), ICON[e.key]);
     }
-    if (e.k === 'ramp') banner(`Late game!<small>3 ${ICON.action}Actions a turn · room for ${FIELD_MAX + 1} Characters</small>`, 'turn');
+    if (e.k === 'ramp') banner(`Late game!<small>3 ${ICON.action}Actions a turn from now on</small>`, 'turn');
     if (e.k === 'fatigue') { const h = hudEl(e.p); floatText(h?.querySelector('.meters'), 'Deck empty!', 'bore', stack(h), ICON.draw); }
     if (e.k === 'turn') {
       const gain = ev.find(x => x.k === 'meter' && x.p === e.p && x.key === 'goof' && x.n > 0 && !x.src)?.n || 0, drew = ev.some(x => x.k === 'draw' && x.p === e.p && !x.src); // the turn's own, not card effects

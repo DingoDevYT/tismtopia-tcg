@@ -128,8 +128,8 @@ function mechanics() {
   ok(g.players[0].hand.length === 7, 'hand limit: down to 7 at end of turn');
   g = fresh(); g.turnNo = 9; g.players[1].bank = 0; g = apply(g, 0, { type: 'end' });
   ok(g.turnNo === 10 && g.actions === 3, 'late game: 3 Actions a turn from turn 10');
-  g.players[1].field = [F('t_wall'), F('t_wall'), F('t_wall')]; g.players[1].hand = ['t_wall']; g = apply(g, 1, { type: 'play', i: 0 });
-  ok(g.players[1].field.length === 4, 'late game: a 4th Character fits');
+  g.players[1].field = [F('t_wall'), F('t_wall'), F('t_wall')]; g.players[1].hand = ['t_wall'];
+  ok((() => { try { apply(g, 1, { type: 'play', i: 0 }); return false; } catch { return true; } })(), 'late game: still at most 3 Characters');
   g = fresh(); g.turnNo = 11; g.players[1].bank = 5; g = apply(g, 0, { type: 'end' }); ok(g.actions === 6, 'late game: start-of-turn cap 6');
   g = fresh(); g.players[0].hand = ['item_wifi_password']; g.players[1].hand = ['t_pawn', 't_pawn']; g = apply(g, 0, { type: 'play', i: 0 });
   ok(g.players[0].hand.join() === 't_pawn' && g.players[1].hand.length === 1, 'Stolen WiFi Password: takes a card from their hand');
