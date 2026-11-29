@@ -181,8 +181,8 @@ const RK_STRONG = ['butter-brigade', 'supernova', 'night-light', 'rust-wall', 'c
 const pbSwap = (id, out, add) => { const d = PB_DECKS.find(x => x.id === id); if (!d) return null; const cards = { ...d.cards };
   for (const k of out) delete cards[k]; return { ...d, cards: { ...cards, ...add } }; };
 const RK_NEW = [
-  { ...pbSwap('butter-brigade', ['item_nicer_mondays_v2'], { terrain_whipped_wonderland: 2 }), id: 'bot-whipped-wonderland', name: 'Whipped Wonderland' },
-  { ...pbSwap('chain-reaction', ['item_hidden_blade', 'item_wifi_password'], { item_pocket_sand: 2, item_ban_hammer: 2, terrain_chaotic_battlefield: 2 }), id: 'bot-total-chaos', name: 'Total Chaos' },
+  { ...pbSwap('butter-brigade', ['item_wiffle_soup'], { item_pocket_sand: 2, item_server_wipe: 1 }), id: 'bot-whipped-wonderland', name: 'Whipped Wonderland' },
+  { ...pbSwap('chain-reaction', ['item_hidden_blade', 'item_wifi_password'], { item_pocket_sand: 2, item_ban_hammer: 2, item_spring_cleaning: 2 }), id: 'bot-total-chaos', name: 'Total Chaos' },
   { ...pbSwap('night-light', ['item_reasonable_take'], { item_spring_cleaning: 2, item_server_wipe: 1 }), id: 'bot-lights-out', name: 'Lights Out' },
 ].filter(d => d.cards);
 function rkBotPool(tier) {

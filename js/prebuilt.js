@@ -15,7 +15,21 @@ const PB_CAP = [
   { id: 'night-light', captain: 'captain_moth', name: 'Night Light', theme: 'Drain their Creativity, calm your own Boredom.', cards: { scrunge_corin: 3, jangle_vesper: 2, item_evening_coil_v2: 2, jangle_rose: 3, item_pollen_season_v2: 3, item_nap_time: 3, item_reasonable_take: 3, scrunge_june: 3, scrunge_mayree: 3, item_nicer_mondays_v2: 3, jangle_enoch: 2, jangle_enoch_son: 2, scrunge_custard: 2, jegg_yooperlite: 3, jangle_drow_paladin: 1, scrunge_dusk: 2 } },
   { id: 'crunch-time', captain: 'captain_anonagon', name: 'Crunch Time', theme: 'All-nighter: draw, ramp Actions, ship it.', cards: { anonagon_jeremy: 2, jegg_u2: 3, item_u2_flyover: 3, scrunge_nexus: 3, item_brain_dump: 3, item_wifi_password: 3, jangle_grim: 3, jegg_pomegranate: 3, scrunge_orpheus: 2, item_entity_form_v2: 1, jangle_chi_chi: 3, scrunge_anna_lee: 3, jegg_jenosu: 2, scrunge_toru: 3, jimmy_arhakoth: 1, item_here_comes_sun: 2 } },
 ];
-const pbSlug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+// Each Captain deck runs 2 copies of its theme's Terrain, in place of the cards listed (so it stays at 40).
+const PB_TERRAIN = {
+  supernova: ['terrain_starfall_observatory', { item_entity_form_v2: 1, scrunge_alek: 1 }],
+  'rust-wall': ['terrain_rust_yard', { jimmy_arhakoth: 1, scrunge_toru: 1 }],
+  'butter-brigade': ['terrain_whipped_wonderland', { item_nicer_mondays_v2: 2 }],
+  'plot-twist': ['terrain_group_chat', { jangle_drow_paladin: 1, item_hidden_blade: 1 }],
+  'chain-reaction': ['terrain_chaotic_battlefield', { anonagon_jeremy: 1, scrunge_caerus: 1 }],
+  'coin-toss-carnival': ['terrain_casino_floor', { scrunge_alek: 1, jangle_unnamed_ocs: 1 }],
+  'night-light': ['terrain_night_market', { jangle_drow_paladin: 1, item_evening_coil_v2: 1 }],
+  'crunch-time': ['terrain_server_room', { jimmy_arhakoth: 1, item_entity_form_v2: 1 }],
+};
+for (const d of PB_CAP) { const [t, out] = PB_TERRAIN[d.id] || []; if (!t) continue;
+  for (const [k, n] of Object.entries(out)) { d.cards[k] -= n; if (!(d.cards[k] > 0)) delete d.cards[k]; }
+  d.cards[t] = 2; }
+const pbSlug = s =>String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 // Starters first (their lists live in js/cards-data.js, so a rebalance there carries over), then the Captain decks.
 const PB_DECKS = [...STARTERS.map(s => ({ id: 'starter-' + pbSlug(s.name), kind: 'starter', name: s.name, captain: s.captain, cards: s.cards, theme: 'Starter deck: all HEEHN Starter Pack cards.' })),
   ...PB_CAP.map(d => ({ ...d, kind: 'captain' }))].map(d => ({ ...d, reward: PB_REWARD[d.kind] }));

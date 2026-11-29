@@ -148,6 +148,16 @@ function mechanics() {
   g = play1('item_pocket_sand', [F('t_pawn')]); ok(g.players[0].discard.join() === 'item_pocket_sand' && g.players[1].discard.join() === 't_pawn', 'discard pile: the resolved Instant and the defeated Character go to their owners');
   g = fresh(); g.players[0].effects = [{ id: 'item_butter', turns: 1 }]; g.players[0].hand = Array(8).fill('t_wall'); g = apply(g, 0, { type: 'end' });
   ok(g.players[0].discard.length === 2 && g.players[0].discard.includes('item_butter'), 'discard pile: a worn-off Item and a hand-limit discard');
+  // the theme Terrains: player 1's start of turn after player 0 ends (bank 0 so Actions are the plain 2)
+  const startOf1 = (t1, t0) => { let h = fresh(); h.players[1].terrain = t1; h.players[0].terrain = t0 || null; h.players[1].bank = 0; h.players[1].bore = 5; h.players[1].hand = ['t_wall']; return apply(h, 0, { type: 'end' }); };
+  g = startOf1('terrain_server_room'); ok(g.actions === 3, 'Server Room: +1 Action at the start of your turn');
+  g = startOf1('terrain_group_chat'); ok(g.players[1].hand.length === 3, 'The Group Chat: draws 1 more at the start of your turn');
+  g = startOf1('terrain_night_market'); ok(g.players[1].bore === 4, 'Night Market: Boredom -1 at the start of your turn');
+  g = startOf1('terrain_starfall_observatory'); ok(g.players[1].goof === 2, 'Starfall Observatory: the turn\'s +1 Creativity becomes +2');
+  g = fresh(); g.players[1].terrain = 'terrain_rust_yard'; g.players[1].field = [F('t_pawn')]; ok(statsOf(g, 1, g.players[1].field[0]).def === 1, 'Rust Yard: +1 armour');
+  g = startOf1('terrain_server_room', 'terrain_casino_floor'); ok(g.actions === 2 && g.players[1].hand.length === 3, 'Server Room clash: no extra Action, draws a card instead');
+  g = startOf1('terrain_night_market', 'terrain_rust_yard'); ok(g.players[1].bore === 6, 'Rust Yard clash: opponent +1 Boredom at the start of their turn (and Night Market stops healing)');
+  g = startOf1('terrain_group_chat', 'terrain_casino_floor'); ok(g.players[1].hand.length === 3 && g.players[0].hand.length === 1, 'The Group Chat clash: both players draw');
   g = play1('item_spring_cleaning', [], [{ id: 'item_butter', turns: 2 }, { id: 'item_bee_swarm', turns: 3 }]); ok(g.players[1].effects.map(e => e.id).join() === 'item_butter' && g.players[0].hand.length === 1, 'Spring Cleaning: newest Item gone, draw 1');
   g = fresh(); g.players[1].hand = ['t_wall']; g.players[1].deck = Array(8).fill('t_wall'); g = apply(g, 0, { type: 'end' });
   ok(g.players[1].hand.length === 2, 'a card in hand: the usual 1 draw');
