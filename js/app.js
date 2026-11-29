@@ -695,12 +695,12 @@ async function postAnimate(ev, prev, s) {
   for (const e of ev) {
     if (e.k === 'play') {
       flash(e.zone === 'field' ? fieldEl(e.p, e.i) : $app.querySelector(`.fxc[data-who="${whoOf(e.p)}"][data-i="${e.i}"]`), e.zone === 'field' ? 'slam' : 'pop', 700);
-      if (e.zone === 'field' && e.p !== me && e.id) await splash(e.id, ['character', 'Enters the field'], LINGER); // the opponent's Character, held long enough to read
     }
     if (e.k === 'cast') {
       const c = CARD[e.id];
-      if (c.type !== 'captain') await splash(e.id, castTag(c), e.p !== me ? LINGER : 0); // a Captain's Super had its cut-in instead
-      else {
+      // Only Instants and Terrains show big (the opponent's held long enough to read); Characters and timed Items just land on the table.
+      if (c.type !== 'captain') { if (isInstant(c) || c.type === 'terrain') await splash(e.id, castTag(c), e.p !== me ? LINGER : 0); }
+      else { // a Captain's Super had its cut-in; this is the bump on the Captain itself
         const cap = hudEl(e.p)?.querySelector('.cap'), target = ev.some(x => x.k === 'meter' && x.p !== e.p) ? 1 - e.p : e.p; // shake whoever it hit
         flash(cap, 'pop', 700); floatText(cap, 'Super!', 'super', 0, ICON.super); flash(hudEl(target), 'hit', 450);
         if (typeof sfx === 'function') sfx('versus_rewards_2_barfillsparkle');
