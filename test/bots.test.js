@@ -104,7 +104,10 @@ function play(decks2, tiers, label) {
       ok(!P.terrain || E.CARD[P.terrain]?.type === 'terrain', `${at}: bad Terrain ${P.terrain}`);
     }
     ok(Number.isFinite(s.actions) && s.actions >= 0, `${at}: Actions ${s.actions}`);
-    if (a.type === 'end') ok(s.players[p].hand.length <= E.HAND_MAX, `${at}: ended a turn holding ${s.players[p].hand.length} cards`);
+    if (a.type === 'end') { // the limit applies when the turn ends; cards drawn at the opponent's turn start (e.g. a Group Chat Clash) come after
+      const later = (s.events || []).filter(e => e.k === 'draw' && e.p === p).length;
+      ok(s.players[p].hand.length - later <= E.HAND_MAX, `${at}: ended a turn holding ${s.players[p].hand.length - later} cards`);
+    }
     ok(!s.hist || s.hist.length <= 40, `${at}: history grew past 40`);
     s.log = []; s.events = [];
     if (fails.length >= 60) break;
