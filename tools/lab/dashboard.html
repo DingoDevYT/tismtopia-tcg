@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Deck Lab · Tismtopia</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800;900&family=Yellowtail&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/vendor/holo/holo.css">
+<style>
+  /* The game's own theme (style.css, dark) with the lab laid out on top. Lab classes are prefixed lab- so the game's .card etc. stay intact. */
+  html, body { min-height: 100%; background: var(--page, #12151d); }
+  body { margin: 0; overflow-x: hidden; }
+  .lab { max-width: 1440px; margin: 0 auto; padding: 0 18px 48px; display: grid; gap: 18px; grid-template-columns: repeat(12, minmax(0, 1fr)); }
+  .lab-top { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 10px 22px; background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(8px); box-shadow: 0 6px 18px rgba(0,0,0,.25); }
+  .lab-logo { font-family: Yellowtail, cursive; font-weight: 400; font-size: 34px; line-height: 1; color: var(--accent); }
+  .lab-logo small { font-family: 'M PLUS Rounded 1c', sans-serif; font-weight: 900; font-size: 15px; color: var(--ink); margin-left: 8px; letter-spacing: .02em; }
+  .lab-pill { padding: 4px 12px; border-radius: 99px; font-size: 12px; font-weight: 900; text-transform: uppercase; letter-spacing: .05em; background: var(--well); box-shadow: var(--inset); color: var(--muted); }
+  .lab-pill.running { color: #3fd68f; } .lab-pill.paused { color: #f2b51e; } .lab-pill.stopping { color: #f2b51e; }
+  .lab-pill.running::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: #3fd68f; box-shadow: 0 0 8px #3fd68f; animation: labPulse 1.4s infinite; }
+  @keyframes labPulse { 50% { opacity: .35; } }
+  .lab-run { color: var(--muted); font-size: 12px; }
+  .lab-ctl { margin-left: auto; display: flex; gap: 10px; flex-wrap: wrap; }
+  .lab-btn { font: inherit; font-weight: 800; padding: 9px 18px; border: 0; border-radius: 99px; color: var(--ink); background: var(--surface); box-shadow: var(--raise-sm); cursor: pointer; }
+  .lab-btn:active:not(:disabled) { box-shadow: var(--inset); } .lab-btn:disabled { opacity: .4; cursor: default; }
+  .lab-btn.go { background: var(--good); color: #fff; } .lab-btn.red { background: var(--accent-fill); color: #fff; }
+  .lab-panel { background: var(--surface); border-radius: 22px; box-shadow: var(--raise); padding: 16px 18px; min-width: 0; }
+  .lab-h { margin: 0 0 12px; display: flex; align-items: baseline; gap: 10px; font-size: 13px; font-weight: 900; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); }
+  .lab-h small { text-transform: none; letter-spacing: 0; font-weight: 700; font-size: 12px; }
+  .s12 { grid-column: span 12; } .s8 { grid-column: span 8; } .s7 { grid-column: span 7; } .s6 { grid-column: span 6; } .s5 { grid-column: span 5; } .s4 { grid-column: span 4; } .s3 { grid-column: span 3; }
+  @media (max-width: 1100px) { .s8, .s7, .s6, .s5, .s4 { grid-column: span 12; } .s3 { grid-column: span 6; } }
+  @media (max-width: 620px) { .s3 { grid-column: span 12; } .lab-top { padding: 10px 14px; } }
+
+  /* awards: the season breakdown */
+  .lab-title { grid-column: span 12; display: flex; align-items: end; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+  .lab-title b { font-family: Yellowtail, cursive; font-weight: 400; font-size: 46px; line-height: 1; color: var(--accent); }
+  .lab-title span { color: var(--muted); font-size: 13px; }
+  .award { position: relative; display: grid; grid-template-rows: auto 1fr auto; justify-items: center; gap: 10px; text-align: center; padding: 18px 14px 16px; overflow: hidden; }
+  .award::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(80% 55% at 50% 38%, var(--aw, rgba(63,203,226,.18)), transparent 70%); }
+  .award .ribbon { position: relative; font-family: Yellowtail, cursive; font-size: 28px; line-height: 1; color: var(--aw-ink, var(--glow)); }
+  .award .ribbon small { display: block; font-family: 'M PLUS Rounded 1c', sans-serif; font-size: 11px; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-top: 4px; }
+  .award .art { position: relative; display: grid; place-items: center; min-height: 250px; }
+  .award .card { --cw: 170px; animation: labIn .6s cubic-bezier(.2,.9,.3,1); transition: transform .3s; } .award .card:hover { transform: translateY(-4px) rotate(-1deg); }
+  @keyframes labIn { from { opacity: 0; transform: translateY(18px) scale(.92); } }
+  .award .stat { position: relative; display: grid; gap: 2px; } .award .stat b { font-size: 30px; font-weight: 900; font-variant-numeric: tabular-nums; color: var(--ink); line-height: 1.1; }
+  .award .stat span { color: var(--muted); font-size: 12px; }
+  .award.gold { --aw: rgba(242,181,30,.22); --aw-ink: #f2b51e; } .award.blue { --aw: rgba(63,203,226,.2); --aw-ink: var(--glow); } .award.pink { --aw: rgba(210,75,138,.22); --aw-ink: #ef7fb4; } .award.grey { --aw: rgba(149,162,192,.16); --aw-ink: var(--bore, #95a2c0); }
+  .award .fan { position: relative; width: 220px; height: 250px; }
+  .award .fan .card { position: absolute; left: 50%; top: 50%; --cw: 132px; translate: -50% -50%; transform-origin: 50% 120%; }
+  .award .empty { color: var(--muted); font-size: 13px; padding: 40px 10px; }
+
+  /* tiles */
+  .tiles { grid-column: span 12; display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+  .tile { background: var(--surface); border-radius: 20px; box-shadow: var(--raise); padding: 14px 16px; }
+  .tile small { display: block; color: var(--muted); font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; }
+  .tile b { display: block; font-size: 30px; font-weight: 900; font-variant-numeric: tabular-nums; line-height: 1.15; }
+  .tile em { font-style: normal; color: var(--muted); font-size: 12px; }
+  svg.spark { width: 100%; height: 30px; display: block; margin-top: 4px; }
+
+  /* bars (values glide: see tween below) */
+  .lb { display: grid; grid-template-columns: minmax(96px, 36%) 1fr 60px; align-items: center; gap: 10px; margin: 7px 0; font-size: 13px; }
+  .lb .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: flex; align-items: center; gap: 8px; }
+  .lb .th { flex: none; width: 26px; height: 26px; border-radius: 8px; background: var(--well) center 20% / cover; box-shadow: var(--inset); }
+  .lb .v { text-align: right; font-variant-numeric: tabular-nums; color: var(--ink2, var(--ink)); font-weight: 800; }
+  .tr { position: relative; height: 14px; border-radius: 99px; background: var(--well); box-shadow: var(--inset); overflow: hidden; }
+  .tr i { position: absolute; top: 2px; bottom: 2px; left: 2px; border-radius: 99px; background: linear-gradient(90deg, var(--glow), #74a8f2); }
+  .tr u { position: absolute; top: 5px; height: 4px; border-radius: 2px; background: rgba(255,255,255,.6); }
+  .tr .mid { position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; background: rgba(255,255,255,.12); }
+  .lb.div .tr i.pos { left: 50%; background: linear-gradient(90deg, #24a065, #3fd68f); } .lb.div .tr i.neg { left: auto; right: 50%; background: linear-gradient(270deg, var(--accent-fill), #f2737c); }
+  .lb.gold .tr i { background: linear-gradient(90deg, #f2b51e, #ffd970); }
+
+  table.lab-t { width: 100%; border-collapse: collapse; font-size: 13px; } .lab-t th, .lab-t td { text-align: left; padding: 8px 8px; white-space: nowrap; }
+  .lab-t th { color: var(--muted); font-size: 11px; font-weight: 900; text-transform: uppercase; letter-spacing: .05em; } .lab-t tbody tr { border-top: 1px solid rgba(255,255,255,.05); }
+  .lab-t td.n { text-align: right; font-variant-numeric: tabular-nums; } .lab-t tr.deck { cursor: pointer; } .lab-t tr.deck:hover td { background: rgba(255,255,255,.03); }
+  .lab-t .rank { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--well); box-shadow: var(--inset); font-weight: 900; font-size: 12px; }
+  .lab-t tr:nth-child(1) .rank { background: #f2b51e; color: #3a2a00; box-shadow: none; }
+  .lab-t tr.cards td { white-space: normal; padding: 6px 8px 12px 50px; }
+  .chip { display: inline-block; margin: 2px; padding: 2px 9px; border-radius: 99px; background: var(--well); box-shadow: var(--inset); font-size: 12px; } .chip b { color: #f2b51e; }
+  .tag { font-size: 10px; padding: 2px 8px; border-radius: 99px; margin-left: 6px; background: var(--pill); color: #fff; vertical-align: 1px; }
+
+  .lab-f { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px 14px; }
+  .lab-f label, .lab-row label { display: grid; gap: 5px; font-size: 11px; font-weight: 900; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+  .lab-f .h { text-transform: none; letter-spacing: 0; font-weight: 700; font-size: 11px; opacity: .85; }
+  .lab input, .lab select { font: inherit; font-weight: 800; color: var(--ink); background: var(--well); border: 0; border-radius: 12px; box-shadow: var(--inset); padding: 8px 10px; min-width: 0; text-transform: none; letter-spacing: 0; }
+  .tiers { display: flex; gap: 6px; flex-wrap: wrap; } .tiers label { display: flex !important; align-items: center; gap: 5px; padding: 5px 9px; border-radius: 10px; background: var(--well); box-shadow: var(--inset); color: var(--ink) !important; }
+  .lab-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; }
+  .mrow { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; border-top: 1px solid rgba(255,255,255,.05); font-size: 13px; }
+  .lab-log { font: 12px ui-monospace, Consolas, monospace; color: var(--muted); max-height: 170px; overflow: auto; white-space: pre-wrap; background: var(--well); box-shadow: var(--inset); border-radius: 14px; padding: 10px 12px; }
+  .muted { color: var(--muted); }
+</style></head>
+<body>
+<div class="lab-top">
+  <span class="lab-logo">Tismtopia<small>Deck Lab</small></span><span class="lab-pill" id="status">…</span><span class="lab-run" id="run"></span>
+  <div class="lab-ctl"><button class="lab-btn go" id="bStart">Start</button><button class="lab-btn" id="bNew">New run</button><button class="lab-btn" id="bPause" disabled>Pause</button><button class="lab-btn red" id="bStop" disabled>Stop</button></div>
+</div>
+<div class="lab">
+  <div class="lab-title"><b>The breakdown</b><span id="sub">Start a run to see what wins.</span></div>
+  <section class="lab-panel award gold s3" id="awDeck"><div class="ribbon">Best deck<small>highest rated</small></div><div class="art"><div class="empty">Decks need some games first</div></div><div class="stat"></div></section>
+  <section class="lab-panel award blue s3" id="awCard"><div class="ribbon">Best card<small>most wins per copy</small></div><div class="art"><div class="empty">Needs ~1,500 games</div></div><div class="stat"></div></section>
+  <section class="lab-panel award pink s3" id="awCap"><div class="ribbon">Best Captain<small>highest win rate</small></div><div class="art"><div class="empty">Waiting for games</div></div><div class="stat"></div></section>
+  <section class="lab-panel award grey s3" id="awWorst"><div class="ribbon">Weakest card<small>loses the most per copy</small></div><div class="art"><div class="empty">Needs ~1,500 games</div></div><div class="stat"></div></section>
+
+  <section class="tiles">
+    <div class="tile"><small>Games played</small><b id="tGames">0</b><em id="tSession"></em></div>
+    <div class="tile"><small>Games / second</small><b data-tw="rate" data-f="int">0</b><svg class="spark" id="spark" viewBox="0 0 120 30" preserveAspectRatio="none"></svg></div>
+    <div class="tile"><small>Running for</small><b id="tTime">–</b><em id="tDecks"></em></div>
+    <div class="tile"><small>First player wins</small><b data-tw="first" data-f="pct">–</b><em id="tFirstCI"></em></div>
+    <div class="tile"><small>Average game</small><b data-tw="turns" data-f="turns">–</b><em id="tUnf"></em></div>
+  </section>
+
+  <section class="lab-panel s7"><div class="lab-h">The favoured build <small>average copies across the 10 best decks</small></div><div id="core" class="muted">–</div></section>
+  <section class="lab-panel s5"><div class="lab-h">Captains <small>win rate · whisker = 95% range</small></div><div id="caps" class="muted">–</div></section>
+
+  <section class="lab-panel s12"><div class="lab-h">Leaderboard <small>tap a deck for its list · pre-built decks stay in as yardsticks</small></div>
+    <div style="overflow:auto"><table class="lab-t"><thead><tr><th></th><th>Deck</th><th>Captain</th><th class="n">Elo</th><th class="n">Win rate</th><th class="n">95% range</th><th class="n">Games</th></tr></thead><tbody id="top"></tbody></table></div></section>
+
+  <section class="lab-panel s6"><div class="lab-h">What wins <small id="impMeta">card impact appears after ~1,500 games</small></div><div id="imp"></div></section>
+  <section class="lab-panel s6"><div class="lab-h">Fire off a matchup</div>
+    <div class="lab-row"><label style="flex:1 1 150px">Deck<select id="mA"></select></label><label style="flex:1 1 150px">Against<select id="mB"></select></label>
+      <label style="width:86px">Games<input id="mN" type="number" value="200" min="2" step="2"></label><label style="width:86px">Bot tier<select id="mT"><option>0</option><option selected>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
+      <button class="lab-btn" id="mGo">Run</button></div>
+    <div id="mList" style="margin-top:10px"></div>
+    <div class="lab-h" style="margin-top:18px">Settings</div>
+    <form class="lab-f" id="set" onsubmit="return false">
+      <label>Cores<input name="workers" type="number" min="1"><span class="h" id="coresH"></span></label>
+      <label>Bot tiers<div class="tiers" id="tierBoxes"></div><span class="h">1 is fastest; 3-5 think ~0.5 s a move</span></label>
+      <label>Games per match<input name="games" type="number" min="2" step="2"></label>
+      <label>Population<input name="population" type="number" min="16"></label>
+      <label>Evolve every<input name="evolve_every" type="number" min="20"><span class="h">matches</span></label>
+      <label>Rated after<input name="min_games" type="number" min="4"><span class="h">games</span></label>
+      <label>Continue run<select id="runSel"></select></label>
+    </form>
+    <div class="lab-h" style="margin-top:18px">Activity</div><div class="lab-log" id="log"></div>
+  </section>
+</div>
+<script src="/js/cards-data.js"></script><script src="/js/card-overrides.js"></script><script src="/js/cards.js"></script>
+<script src="/js/assets.js"></script><script src="/js/render.js"></script><script src="/js/game.js"></script>
+<script>
+const $ = id => document.getElementById(id), fmt = n => Math.round(n).toLocaleString(), pc = (p, d = 1) => (100 * p).toFixed(d) + '%';
+const H = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const card = id => (typeof CARD !== 'undefined' && CARD[id] ? renderCard(CARD[id]) : `<div class="empty">${H(id)}</div>`);
+const thumb = id => { const c = typeof CARD !== 'undefined' && CARD[id]; return c?.art ? `<span class="th" style="background-image:url('/${c.art}')"></span>` : '<span class="th"></span>'; };
+let S = null, polled = 0, open = new Set(), filled = false;
+
+// ---- tween: every number and bar glides to its latest value (cur -> target), so the stats move continuously between polls ----
+const TW = new Map(); // key -> {cur, to}
+const tw = (k, to) => { const t = TW.get(k); if (t) t.to = to; else TW.set(k, { cur: to, to }); return TW.get(k).cur; };
+const F = { int: v => fmt(v), pct: v => pc(v), pct0: v => pc(v, 0), turns: v => v.toFixed(1) + ' turns', copies: v => v.toFixed(1), elo: v => fmt(v), sgn: v => (v >= 0 ? '+' : '') + pc(v) };
+function frame() {
+  for (const [, t] of TW) t.cur += (t.to - t.cur) * 0.07;
+  for (const el of document.querySelectorAll('[data-tw]')) { const t = TW.get(el.dataset.tw); if (!t) continue;
+    if (el.dataset.f) el.textContent = F[el.dataset.f](t.cur);
+    if (el.dataset.w) el.style.width = Math.max(0, Math.min(100, t.cur * +el.dataset.w)) + '%';
+    if (el.dataset.l) el.style.left = (t.cur * 100) + '%'; }
+  if (S) { const live = S.status === 'running' ? (S.rate.at(-1) || 0) * (Date.now() - polled) / 1000 : 0; $('tGames').textContent = fmt(Math.min(S.games + live, S.games + (S.rate.at(-1) || 0) * 1.5)); }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+// bar: width tweened from 0-1 value v; whisker lo-hi
+const bar = (k, label, v, lo, hi, f, cls = '', th = '') => { tw(k, v); if (lo != null) { tw(k + ':lo', lo); tw(k + ':w', hi - lo); }
+  return `<div class="lb ${cls}"><span class="nm">${th}<span>${H(label)}</span></span><span class="tr"><i data-tw="${k}" data-w="100" style="width:${TW.get(k).cur * 100}%"></i>${lo != null ? `<u data-tw="${k}:lo" data-l="1" style="left:${TW.get(k + ':lo').cur * 100}%;width:${(hi - lo) * 100}%"></u>` : ''}</span><span class="v" data-tw="${k}" data-f="${f}">${F[f](TW.get(k).cur)}</span></div>`; };
+const dbar = (k, label, e, max, th) => { tw(k, e); tw(k + ':a', Math.abs(e) / max);
+  return `<div class="lb div"><span class="nm">${th}<span>${H(label)}</span></span><span class="tr"><span class="mid"></span><i class="${e >= 0 ? 'pos' : 'neg'}" data-tw="${k}:a" data-w="50" style="width:${TW.get(k + ':a').cur * 50}%"></i></span><span class="v" data-tw="${k}" data-f="sgn">${F.sgn(TW.get(k).cur)}</span></div>`; };
+const spark = v => { if (v.length < 2) return ''; const m = Math.max(...v, 1); return `<polyline points="${v.map((x, i) => `${(i / (v.length - 1)) * 120},${28 - (x / m) * 25}`).join(' ')}" fill="none" stroke="#3fcbe2" stroke-width="2" vector-effect="non-scaling-stroke"/>`; };
+const dur = s => { s = Math.floor(s); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return h ? `${h}h ${m}m` : `${m}m ${s % 60}s`; };
+
+// an award panel: the card art only re-renders when the winner changes (no flicker); its numbers tween
+function award(id, key, artHtml, stat) { const el = $(id), a = el.querySelector('.art');
+  if (a.dataset.k !== key) { a.dataset.k = key; a.innerHTML = artHtml; }
+  el.querySelector('.stat').innerHTML = stat; }
+
+const post = (p, body) => fetch('/api/' + p, { method: 'POST', body: JSON.stringify(body || {}) }).then(r => r.json()).then(r => { if (r.result && r.result !== 'ok') alert(r.result); tick(); });
+function settings() { const f = $('set'), s = {}; for (const k of ['workers', 'games', 'population', 'evolve_every', 'min_games']) s[k] = +f.elements[k].value;
+  s.tiers = [...document.querySelectorAll('#tierBoxes input:checked')].map(x => x.value).join(',') || '1'; return s; }
+$('bStart').onclick = () => S.status === 'paused' ? post('resume') : post('start', { settings: settings(), run: $('runSel').value || null });
+$('bNew').onclick = () => post('start', { settings: settings(), fresh: true });
+$('bPause').onclick = () => post(S.status === 'paused' ? 'resume' : 'pause');
+$('bStop').onclick = () => post('stop');
+$('mGo').onclick = () => post('matchup', { a: $('mA').value, b: $('mB').value, games: +$('mN').value, tier: +$('mT').value });
+$('top').addEventListener('click', e => { const r = e.target.closest('tr.deck'); if (!r) return; open.has(r.dataset.k) ? open.delete(r.dataset.k) : open.add(r.dataset.k); render(); });
+
+function render() {
+  const s = S, st = s.status, busy = st === 'running' || st === 'paused', top = s.top || [];
+  $('status').textContent = st; $('status').className = 'lab-pill ' + st; $('run').textContent = s.run || '';
+  $('bStart').textContent = st === 'paused' ? 'Resume' : 'Start'; $('bStart').disabled = st === 'running' || st === 'stopping'; $('bNew').disabled = busy || st === 'stopping';
+  $('bPause').disabled = !busy; $('bPause').textContent = st === 'paused' ? 'Resume' : 'Pause'; $('bStop').disabled = !busy;
+  for (const el of $('set').querySelectorAll('input,select')) el.disabled = busy || st === 'stopping';
+  if (!filled) { const f = $('set'), d = s.settings; for (const k of ['workers', 'games', 'population', 'evolve_every', 'min_games']) f.elements[k].value = d[k];
+    f.elements.workers.max = s.cores; $('coresH').textContent = `of ${s.cores} on this PC`;
+    $('tierBoxes').innerHTML = [0, 1, 2, 3, 4, 5].map(t => `<label><input type="checkbox" value="${t}"${String(d.tiers).split(',').includes(String(t)) ? ' checked' : ''}>${t}</label>`).join(''); filled = true; }
+  const rs = $('runSel'), rk = s.runs.join('|'); if (rs.dataset.k !== rk) { rs.dataset.k = rk; rs.innerHTML = s.runs.length ? s.runs.map(r => `<option>${H(r)}</option>`).join('') : '<option value="">(a new one starts)</option>'; }
+  $('sub').textContent = s.games ? `${fmt(s.games)} games of real Tismtopia rules, bot vs bot` : 'Start a run to see what wins.';
+
+  // tiles
+  $('tSession').textContent = busy ? `${fmt(s.session_games)} this session` : ''; tw('rate', s.rate.at(-1) || 0); $('spark').innerHTML = spark(s.rate);
+  $('tTime').textContent = busy ? dur(s.elapsed) : '–'; $('tDecks').textContent = s.decks_alive ? `${s.decks_alive} decks in the pool` : '';
+  if (s.first.n) { tw('first', s.first.p); $('tFirstCI').textContent = `likely ${pc(s.first.lo)}–${pc(s.first.hi)}`; }
+  if (s.games) { tw('turns', s.avg_turns); $('tUnf').textContent = s.unfinished ? `${fmt(s.unfinished)} hit the turn cap` : 'none hit the turn cap'; }
+
+  // awards
+  if (top.length) { const d = top[0], fanIds = [d.cap_id, ...d.cards.filter(c => !c[2].startsWith('captain')).slice(0, 2).map(c => c[2])];
+    tw('aw:deck', d.p); tw('aw:elo', d.elo);
+    award('awDeck', d.key, `<div class="fan">${fanIds.map((id, i) => `<div style="position:absolute;inset:0;transform:rotate(${(i - 1) * 9}deg) translateX(${(i - 1) * 26}px)">${card(id)}</div>`).reverse().join('')}</div>`,
+      `<b data-tw="aw:deck" data-f="pct">${pc(TW.get('aw:deck').cur)}</b><span>${H(d.name)} · ${H(d.captain)} · Elo <span data-tw="aw:elo" data-f="elo">${d.elo}</span> · ${fmt(d.games)} games</span>`); }
+  if (s.captains.length) { const c = s.captains[0]; tw('aw:cap', c.p);
+    award('awCap', c.id, card(c.id), `<b data-tw="aw:cap" data-f="pct">${pc(TW.get('aw:cap').cur)}</b><span>${H(c.name)} · ${fmt(c.n)} games</span>`); }
+  if (s.impact) { const cardsOnly = l => l.filter(x => !String(x[3]).startsWith('captain')); const b = cardsOnly(s.impact.best)[0], w = cardsOnly(s.impact.worst)[0];
+    if (b) { tw('aw:card', b[1]); award('awCard', b[3], card(b[3]), `<b data-tw="aw:card" data-f="sgn">${F.sgn(TW.get('aw:card').cur)}</b><span>win chance per copy · ${H(b[0])}</span>`); }
+    if (w) { tw('aw:worst', w[1]); award('awWorst', w[3], card(w[3]), `<b data-tw="aw:worst" data-f="sgn">${F.sgn(TW.get('aw:worst').cur)}</b><span>win chance per copy · ${H(w[0])}</span>`); } }
+
+  // favoured build, Captains, impact
+  if (s.core && s.core.length) $('core').innerHTML = s.core.map(([n, c, id]) => bar('core:' + id, n, c / 3, null, null, 'copies', 'gold', thumb(id))).join('');
+  if (s.captains.length) $('caps').innerHTML = s.captains.map(c => bar('cap:' + c.id, c.name, c.p, c.lo, c.hi, 'pct', '', thumb(c.id))).join('');
+  if (s.impact) { const all = [...s.impact.best, ...s.impact.worst], mx = Math.max(...all.map(x => Math.abs(x[1])), 0.001);
+    $('impMeta').textContent = `regression over ${fmt(s.impact.n)} games · change in win chance per extra copy · updated ${Math.round(Date.now() / 1000 - s.impact_at)} s ago`;
+    $('imp').innerHTML = '<div class="muted" style="font-size:12px;margin:2px 0 4px">Best</div>' + s.impact.best.slice(0, 10).map(x => dbar('imp:' + x[3], x[0], x[1], mx, thumb(x[3]))).join('')
+      + '<div class="muted" style="font-size:12px;margin:12px 0 4px">Worst</div>' + s.impact.worst.slice(0, 8).map(x => dbar('imp:' + x[3], x[0], x[1], mx, thumb(x[3]))).join(''); }
+
+  // leaderboard
+  $('top').innerHTML = top.map((d, i) => { tw('top:' + d.key, d.p); tw('elo:' + d.key, d.elo);
+    return `<tr class="deck" data-k="${d.key}"><td><span class="rank">${i + 1}</span></td><td>${H(d.name)}${d.anchor ? '<span class="tag">pre-built</span>' : ''}${!d.alive ? '<span class="tag">retired</span>' : ''}</td><td>${H(d.captain)}</td>
+      <td class="n" data-tw="elo:${d.key}" data-f="elo">${fmt(TW.get('elo:' + d.key).cur)}</td><td class="n" data-tw="top:${d.key}" data-f="pct">${pc(TW.get('top:' + d.key).cur)}</td><td class="n">${pc(d.lo, 0)}–${pc(d.hi, 0)}</td><td class="n">${fmt(d.games)}</td></tr>`
+      + (open.has(d.key) ? `<tr class="cards"><td colspan="7">${d.cards.map(([c, n]) => `<span class="chip"><b>${n}×</b> ${H(c)}</span>`).join('')}</td></tr>` : ''); }).join('') || '<tr><td colspan="7" class="muted">No rated decks yet.</td></tr>';
+
+  // matchups + log
+  const opts = [...(s.prebuilt || []).map(d => [d.id, d.name + ' (pre-built)']), ...top.filter(d => !d.anchor).slice(0, 12).map(d => [d.key, d.name])];
+  for (const [id, extra] of [['mA', []], ['mB', [['all', 'Every deck in the pool']]]]) { const el = $(id), k = JSON.stringify([...extra, ...opts]); if (el.dataset.k !== k) { const v = el.value; el.dataset.k = k; el.innerHTML = [...extra, ...opts].map(([a, b]) => `<option value="${H(a)}">${H(b)}</option>`).join(''); if (v) el.value = v; } }
+  $('mGo').disabled = !busy;
+  $('mList').innerHTML = s.matchups.map(m => `<div class="mrow"><span>#${m.id} ${H(m.a)} vs ${H(m.b)} · tier ${m.tier}</span><span>${m.error ? H(m.error) : `${m.w}–${m.l} ${m.n ? '(' + pc(m.w / m.n) + ')' : ''}${m.done ? '' : ` · ${m.parts - m.left}/${m.parts}`}`}</span></div>`).join('') || '<div class="muted" style="font-size:13px">Pick two decks (or one against the whole pool) while a run is going.</div>';
+  $('log').textContent = s.log.join('\n');
+}
+async function tick() { try { S = await (await fetch('/api/state')).json(); polled = Date.now(); render(); } catch (e) { $('status').textContent = 'lab offline'; $('status').className = 'lab-pill'; } }
+tick(); setInterval(tick, 1000);
+</script>
+</body></html>

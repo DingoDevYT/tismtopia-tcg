@@ -4,3 +4,6 @@ review/
 # after changing art or audio, run node tools/encrypt-assets.js and commit assets/.
 art/local/
 audio/local/
+
+# Deck lab output (tools/lab/lab.py): the game database and report are local
+tools/lab/data/

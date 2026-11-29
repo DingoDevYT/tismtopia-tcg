@@ -85,8 +85,15 @@ function newGame(decks, names, rng = Math.random) {
     log: [`${names[first]} won the coin flip and goes first.`] };
 }
 
+// apply's working copy. Hand-written because the bots copy the state for every move they consider and structuredClone was most of the
+// cost. Copies everything apply mutates in place (arrays, field cards, Items, stats, log); objects only ever replaced whole
+// (f.once, s.roll, s.pending, hist entries, fin, events) are shared. A new mutable nested field must be added here.
+const cloneState = s0 => ({ ...s0, log: s0.log.slice(), events: [], ...(s0.hist && { hist: s0.hist.slice() }),
+  players: s0.players.map(p => ({ ...p, deck: p.deck.slice(), hand: p.hand.slice(), field: p.field.map(f => ({ ...f })), effects: p.effects.map(e => ({ ...e })),
+    ...(p.discard && { discard: p.discard.slice() }), ...(p.stats && { stats: { ...p.stats } }) })) }); // absent fields stay absent (same shape as a deep copy)
+
 function apply(s0, p, a, rng = Math.random) {
-  const s = structuredClone(s0);
+  const s = cloneState(s0);
   const me = s.players[p], opp = s.players[1 - p];
   const said = []; // this action's log lines, kept with the card in s.hist
   const say = t => { said.push(t); s.log.push(t); if (s.log.length > 60) s.log.shift(); };
