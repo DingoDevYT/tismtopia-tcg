@@ -10,7 +10,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 def run(seed, a):
-    env = dict(os.environ, SEED=str(seed), N=str(a.n), TIER=str(a.tier))
+    env = dict(os.environ, SEED=str(seed), N=str(a.n), TIER=str(a.tier), SET=a.set)
     p = subprocess.run(['node', os.path.join(ROOT, 'tools', 'abtest.js')], cwd=ROOT, env=env, capture_output=True, text=True,
                        creationflags=0x00004000 if os.name == 'nt' else 0)  # below-normal priority on Windows
     if p.returncode:
@@ -23,6 +23,7 @@ def main():
     ap.add_argument('--seeds', type=int, default=44)
     ap.add_argument('--n', type=int, default=4)
     ap.add_argument('--tier', type=int, default=2)
+    ap.add_argument('--set', default='ww', help='variant set in tools/abtest.js: ww or butter')
     ap.add_argument('--workers', type=int, default=max(1, (os.cpu_count() or 2) - 1))
     a = ap.parse_args()
     print(f'{a.seeds} runs x {a.n} games per pairing, bot tier {a.tier}, {a.workers} workers', flush=True)

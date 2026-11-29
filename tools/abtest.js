@@ -14,13 +14,19 @@ const { newGame, rkPick, rkTry, PB_DECKS, RK_NEW, deckProblems } = ctx.E;
 const swap = (cards, out, add) => { const c = { ...cards }; for (const k of out) delete c[k]; return { ...c, ...add }; };
 const bb = PB_DECKS.find(d => d.id === 'butter-brigade'), bot = RK_NEW.find(d => d.id === 'bot-whipped-wonderland');
 const noWW = cards => swap(cards, ['terrain_whipped_wonderland'], { item_nicer_mondays_v2: 2 }); // Butter Brigade's original 2 cards back
-const VARIANTS = {
-  'Butter Brigade + Terrain': bb.cards,
-  'Butter Brigade, no Terrain': noWW(bb.cards),
-  'Bot deck + Terrain': bot.cards,
-  'Bot deck, no Terrain': noWW(bot.cards),
+// SET=ww (default): the Terrain question. SET=butter: Butter Brigade with one boost switched off at a time (a rule change, so it also
+// applies when an opponent's deck uses that card, as a real nerf would). patch(CARD) changes cards for that variant only.
+const off = (...ids) => C => { for (const id of ids) delete C[id].mod; };
+const SETS = {
+  ww: [['Butter Brigade + Terrain', bb.cards], ['Butter Brigade, no Terrain', noWW(bb.cards)], ['Bot deck + Terrain', bot.cards], ['Bot deck, no Terrain', noWW(bot.cards)]],
+  butter: [['Butter Brigade as it is', bb.cards], ['no Custard +1 power', bb.cards, off('scrunge_custard')], ['no Whippie +1 armour', bb.cards, off('scrunge_whippie')],
+    ['no Butter Item +1 power', bb.cards, off('item_butter')], ['no Mare +1 power', bb.cards, off('scrunge_mayree')],
+    ['no Butter boosts at all', bb.cards, off('scrunge_custard', 'scrunge_whippie', 'item_butter')]],
 };
-for (const [k, cards] of Object.entries(VARIANTS)) { const p = deckProblems({ captain: bb.captain, cards }); if (p.length) throw new Error(`${k}: ${p.join(' ')}`); }
+const VARIANTS = SETS[process.env.SET || 'ww'];
+if (!VARIANTS) throw new Error('SET must be one of ' + Object.keys(SETS).join(', '));
+for (const [k, cards] of VARIANTS) { const p = deckProblems({ captain: bb.captain, cards }); if (p.length) throw new Error(`${k}: ${p.join(' ')}`); }
+const CARD = vm.runInContext('CARD', ctx);
 const opps = PB_DECKS.filter(d => d.id !== 'butter-brigade');
 
 function play(decks) {
@@ -34,12 +40,15 @@ function play(decks) {
   return s.phase === 'over' ? s.winner : -1;
 }
 const out = {};
-for (const [name, cards] of Object.entries(VARIANTS)) {
+for (const [name, cards, patch] of VARIANTS) {
+  const saved = patch && JSON.stringify(Object.fromEntries(Object.keys(CARD).map(id => [id, CARD[id].mod])));
+  if (patch) patch(CARD);
   const me = { captain: bb.captain, cards }, r = (out[name] = [0, 0]);
   for (const o of opps) for (let k = 0; k < N; k++) {
     const seat = k % 2, w = play(seat ? [{ captain: o.captain, cards: o.cards }, me] : [me, { captain: o.captain, cards: o.cards }]);
     if (w < 0) continue;
     r[1]++; if (w === seat) r[0]++;
   }
+  if (patch) for (const [id, m] of Object.entries(JSON.parse(saved))) { if (m === undefined) delete CARD[id].mod; else CARD[id].mod = m; } // undo for the next variant
 }
 console.log(JSON.stringify(out));

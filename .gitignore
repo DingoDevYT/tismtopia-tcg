@@ -7,3 +7,4 @@ audio/local/
 
 # Deck lab output (tools/lab/lab.py): the game database and report are local
 tools/lab/data/
+__pycache__/
