@@ -164,4 +164,9 @@ const swapColl = c => swapReplaced(c, (a = { n: 0, f: {} }, b) => ({ n: (a.n || 
 const swapDeck = cards => swapReplaced(cards, (a = 0, b) => Math.min(3, a + b)); // a deck's cards: { id: copies }, 3 at most
 
 // An Item is instant when it only does something as it's played (nothing that lasts).
-const isInstant = c => c.type === 'bit' && !c.uses && !Object.keys(c).some(k => k !== 'onPlay' && /^on|^mod$|^next$|^boreGuard$|^lastStand$/.test(k));
+// (A plain loop over the keys, no list or regex: the engine asks this on every play, many times per bot decision.)
+const isInstant = c => {
+  if (c.type !== 'bit' || c.uses) return false;
+  for (const k in c) if (k !== 'onPlay' && (k.startsWith('on') || k === 'mod' || k === 'next' || k === 'boreGuard' || k === 'lastStand') && Object.hasOwn(c, k)) return false;
+  return true;
+};

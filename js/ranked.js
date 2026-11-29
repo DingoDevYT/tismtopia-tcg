@@ -37,8 +37,43 @@ function rkSettle(rank, res) {
 }
 
 // ---------- the ranked bots: one policy per tier, all asking the real rules engine (apply) what is legal ----------
-const rkTry = (s, p, a) => { try { return apply(s, p, a); } catch { return null; } };
+// The bots ask apply about the same (state, action) many times per decision (listing options, scoring them, then playing one).
+// An answer that drew no random number depends only on (state, action), so it is kept with the state and reused; one that drew
+// (a coin flip, a steal) is worked out again every time, so the game's random sequence stays exactly what it always was.
+// Only during one decision (rkPick) and for playing the action it picked, since a caller may change a state in place between
+// decisions (the tests set up boards that way). Kept for the last few states only, not in a WeakMap: one entry per state ever
+// seen made the garbage collector's work much heavier.
+const rkMemo = []; // [{ s, m: Map(action key -> result) }], newest first
+let rkDeciding = false, rkPicked = null; // inside rkPick / the state rkPick last decided on
+function rkTry(s, p, a) {
+  if (!rkDeciding && s !== rkPicked) { rkPicked = null; rkMemo.length = 0; }
+  const memo = (rkDeciding || s === rkPicked) && (a.type === 'end' || (RK_MEMO_TYPES.has(a.type) && Number.isInteger(a.i)));
+  const key = memo && (a.type === 'end' ? p + 'e' : a.type === 'defend' ? `${p}d${a.i}|${a.order}` : `${p}${a.type}${a.i}|${a.m}`);
+  let e = memo && rkMemo.find(x => x.s === s);
+  if (e && e.m.has(key)) return e.m.get(key);
+  let drew = false;
+  const rng = () => { drew = true; return Math.random(); };
+  let n = null;
+  try { n = apply(s, p, a, rng); } catch {}
+  if (memo && !drew) {
+    if (!e) { e = { s, m: new Map() }; rkMemo.unshift(e); if (rkMemo.length > RK_MEMO_STATES) rkMemo.pop(); }
+    e.m.set(key, n);
+  }
+  return n;
+}
+const RK_MEMO_TYPES = new Set(['play', 'attack', 'ability', 'cleanse', 'defend']), RK_MEMO_STATES = 8; // the key above covers every field apply reads for these
 const RK_END = { type: 'end' };
+// Cheap check before trying an option with apply: false only where apply would refuse it anyway (the same tests), because a
+// refused try throws, and throwing (an Error with a stack trace) was most of what listing the options cost.
+function rkMaybe(s, p, a) {
+  if (s.phase === 'over' || s.phase === 'defend' || s.turn !== p) return false;
+  const me = s.players[p];
+  if (a.type === 'play') { const c = CARD[me.hand[a.i]]; return !c || (!fieldFull(s, p, c) && s.actions >= playCost(s, p, c)); }
+  if (a.type === 'attack') return !moveBlock(s, p, me.field[a.i], a.m);
+  if (a.type === 'ability') { const c = CARD[me.captain]; return !!c.ability && !(c.once && s.capUsed) && !(modSum(s, 1 - p, 'oppNoSuper') > 0) && me.goof >= (c.goof || 0); }
+  if (a.type === 'cleanse') return CARD[s.players[1 - p].effects[a.i].id].type === 'evil' && s.actions >= 2;
+  return true;
+}
 // Every legal action for p this turn (each hand card once, every move, the Super, cleanses).
 function rkOptions(s, p) {
   const me = s.players[p], out = [], seen = new Set();
@@ -46,7 +81,7 @@ function rkOptions(s, p) {
   me.field.forEach((f, i) => (CARD[f.id].moves || []).forEach((_, m) => out.push({ type: 'attack', i, m })));
   if (CARD[me.captain].ability) out.push({ type: 'ability', i: -1 });
   s.players[1 - p].effects.forEach((e, i) => { if (CARD[e.id].type === 'evil') out.push({ type: 'cleanse', i }); });
-  return out.filter(a => rkTry(s, p, a));
+  return out.filter(a => rkMaybe(s, p, a) && rkTry(s, p, a));
 }
 const rkKind = (s, p, a) => (a.type === 'play' ? CARD[s.players[p].hand[a.i]].type
   : a.type === 'attack' ? (CARD[s.players[p].field[a.i].id].moves[a.m].ability ? 'move' : 'attack') : a.type);
@@ -61,14 +96,20 @@ function rkVal(s, p) {
 // Field positions that may block (a shy Character can't while a braver one is there: canBlock in js/game.js).
 const rkBlockers = (s, p) => s.players[p].field.map((_, i) => i).filter(i => canBlock(s, p, i));
 function rkBlock(s, p) {
-  const af = s.players[1 - p].field[s.pending.i], mv = CARD[af.id].moves[s.pending.m], pw = mv.power + statsOf(s, 1 - p, af).bonus, F = s.players[p].field;
-  return rkBest(rkBlockers(s, p), i => { const d = Math.max(mv.shieldBreak ? CHIP_MIN : 0, pw - statsOf(s, p, F[i]).def); return (d < F[i].hp ? 100 : 0) - d * 10 + F[i].hp; });
+  const af = s.players[1 - p].field[s.pending.i], mv = CARD[af.id].moves[s.pending.m], pw = mv.power + atkBonus(s, 1 - p), F = s.players[p].field;
+  return rkBest(rkBlockers(s, p), i => { const d = Math.max(mv.shieldBreak ? CHIP_MIN : 0, pw - armorOf(s, p, F[i])); return (d < F[i].hp ? 100 : 0) - d * 10 + F[i].hp; });
 }
 // Defender p's spill order once blocker b is picked: every order of its other Characters is played out on a copy (same coin each time)
 // and the one that leaves p's board best (least lost) wins; ties keep field order.
 function rkOrder(s, p, b) {
   const perms = a => (a.length < 2 ? [a] : a.flatMap((x, k) => perms([...a.slice(0, k), ...a.slice(k + 1)]).map(r => [x, ...r])));
   const rest = s.players[p].field.flatMap((f, i) => (i !== b && f.hp > 0 ? [i] : []));
+  // Damage that the blocker absorbs never reaches the order, so every order gives the same board and the tie keeps the first:
+  // skip playing them out (the same test as apply's spill loop: what gets through armour is no more than the blocker's HP).
+  if (rest.length > 1) {
+    const af = s.players[1 - p].field[s.pending.i], mv = CARD[af.id].moves[s.pending.m], bf = s.players[p].field[b];
+    if (bf && Math.max(mv.shieldBreak ? CHIP_MIN : 0, movePower(s, 1 - p, af, mv) - (mv.pierce ? 0 : armorOf(s, p, bf))) <= bf.hp) return rest.slice(0, 5);
+  }
   return rkBest(perms(rest.slice(0, 5)), o => { try { return rkVal(apply(s, p, { type: 'defend', i: b, order: o }, () => 0.5), p); } catch { return -Infinity; } });
 }
 // Resolve a declared attack with the defender's best block, for lookahead.
@@ -101,17 +142,25 @@ function botSpell(g, p) {
   const b = rkBest(idx, gain);
   return gain(b) > -1 ? b : -1; // Items that set up later turns score a little below 0 now; anything clearly worse waits
 }
+// Could playing a card from p's hand draw a random number (what botSpell tries)? Only 'flip' and 'steal' steps do: in the card's
+// onPlay, or, for a Terrain, in either Terrain's Clash.
+const rkDraws = ops => !!ops && ops.some(o => o[0] === 'flip' || o[0] === 'steal'); // steps nested in a flip only run after that flip
+const rkHandDraws = (g, p) => g.players[p].hand.some(id => { const c = CARD[id];
+  return rkDraws(c.onPlay) || (c.type === 'terrain' && (rkDraws(c.clash?.onClash) || rkDraws(CARD[g.players[1 - p].terrain]?.clash?.onClash))); });
 // Silver: the practice bot's plan (js/app.js botMove): free boosts, Super when ready, a Character, then the strongest attack per Action.
 function rkGold(g, p) {
   const B = g.players[p], n = g.actions, all = B.field.map((_, i) => i);
   const hc = B.hand.findIndex(id => CARD[id].type === 'character' && playCost(g, p, CARD[id]) <= n), canPlay = hc >= 0 && B.field.length < fieldMax(g);
   const moves = all.flatMap(i => CARD[B.field[i].id].moves.map((mv, m) => ({ i, m, mv, c: moveCost(g, p, mv) }))).filter(x => !moveBlock(g, p, B.field[x.i], x.m));
   const boost = moves.find(x => x.mv.ability && x.c === 0), attacks = moves.filter(x => !x.mv.ability), abil = moves.find(x => x.mv.ability);
-  const spell = botSpell(g, p), cap = CARD[B.captain];
+  // botSpell tries cards on copies; if one of them can draw a random number (a coin flip, a steal) it must run here, every time, as
+  // it always has (the game's random sequence depends on it). Otherwise it is pure and only worked out if the plan gets that far.
+  const early = rkHandDraws(g, p) ? botSpell(g, p) : null, cap = CARD[B.captain];
   if (boost) return { type: 'attack', i: boost.i, m: boost.m };
   if (cap.ability && B.goof >= (cap.goof || 0) && !(cap.once && g.capUsed) && !modSum(g, 1 - p, 'oppNoSuper')) return { type: 'ability', i: -1 };
   if (n >= 2 && canPlay) return { type: 'play', i: hc };
   if (attacks.length) { const x = rkBest(attacks, x => x.mv.power / x.c + x.mv.power * 0.1); return { type: 'attack', i: x.i, m: x.m }; }
+  const spell = early ?? botSpell(g, p);
   if (spell >= 0) return { type: 'play', i: spell };
   if (n && canPlay) return { type: 'play', i: hc };
   if (abil) return { type: 'attack', i: abil.i, m: abil.m };
@@ -128,8 +177,8 @@ function rkPlat(g, p, timed) {
   if (chars.length && B.field.length < fieldMax(g)) return rkBest(chars, a => { const c = CARD[B.hand[a.i]]; return maxHp(c) + baseArmor(c) * 3; });
   const si = botSpell(g, p); if (si >= 0) return { type: 'play', i: si };
   // expected damage after the weakest blocker's armour (a blocker is picked by the defender, so assume their best armour)
-  const arm = O.field.length ? Math.max(...O.field.map(f => statsOf(g, 1 - p, f).def)) : 0;
-  const dmg = a => { const mv = CARD[B.field[a.i].id].moves[a.m]; return Math.max(mv.shieldBreak ? CHIP_MIN : 0, mv.power + statsOf(g, p, B.field[a.i]).bonus - arm); };
+  const arm = O.field.length ? Math.max(...O.field.map(f => armorOf(g, 1 - p, f))) : 0;
+  const dmg = a => { const mv = CARD[B.field[a.i].id].moves[a.m]; return Math.max(mv.shieldBreak ? CHIP_MIN : 0, mv.power + atkBonus(g, p) - arm); };
   const atk = o.filter(a => k(a) === 'attack' && dmg(a) > 0);
   if (atk.length) return rkBest(atk, a => dmg(a) * 10 - moveCost(g, p, CARD[B.field[a.i].id].moves[a.m]));
   const cl = o.find(a => a.type === 'cleanse'); if (cl) return cl;
@@ -162,6 +211,10 @@ function rkDeep(g, p, depth, width) {
 }
 // The bot (player p) at a tier picks its next action: a defend when it is blocking, else a play/attack/Super/end.
 function rkPick(g, p, tier, rnd = Math.random) {
+  rkMemo.length = 0; rkDeciding = true; // rkTry's memo, for this decision only
+  try { return rkDecide(g, p, tier, rnd); } finally { rkDeciding = false; rkPicked = g; }
+}
+function rkDecide(g, p, tier, rnd) {
   if (g.phase === 'defend') {
     const smart = tier >= 2 || (tier === 1 && rnd() < 0.5);
     const ok = rkBlockers(g, p), i = smart ? rkBlock(g, p) : tier === 1 ? ok[Math.floor(rnd() * ok.length)] : ok[0];

@@ -42,21 +42,36 @@ const fxOn = (s, pi, e) => !CARD[e.id].next || (s.turn === pi && s.turnNo > (e.t
 const terrainFx = (s, pi) => { const id = s.players[pi].terrain, c = id && CARD[id]; return !c ? null : s.players[1 - pi].terrain && c.clash ? { id: c.id, name: c.name, ...c.clash } : c; };
 // Everything of a player's that can carry effects: Captain, Characters in play, live Items and Evils, and their Terrain.
 const sources = (s, pi) => { const p = s.players[pi], t = terrainFx(s, pi); return [CARD[p.captain], ...p.field.map(f => CARD[f.id]), ...p.effects.filter(e => fxOn(s, pi, e)).map(e => CARD[e.id]), ...(t ? [t] : [])]; };
-const modSum = (s, pi, key) => sources(s, pi).reduce((n, c) =>
-  n + (c.mod?.[key] && modOn(s, pi, c) ? c.mod[key] : 0), 0);
+// The sum of mod[key] over sources(s, pi), same order, without building the list: this runs thousands of times per bot decision.
+function modSum(s, pi, key) {
+  const p = s.players[pi];
+  let n = 0;
+  n += modOne(s, pi, CARD[p.captain], key);
+  for (const f of p.field) n += modOne(s, pi, CARD[f.id], key);
+  for (const e of p.effects) if (fxOn(s, pi, e)) n += modOne(s, pi, CARD[e.id], key);
+  const t = p.terrain && terrainFx(s, pi);
+  if (t) n += modOne(s, pi, t, key);
+  return n;
+}
+const modOne = (s, pi, c, key) => (c.mod?.[key] && modOn(s, pi, c) ? c.mod[key] : 0);
 // mod.if: 'noGoof' = while you have 0 Creativity; any other word = while you have another Character of that group on the field.
 // mod.if 'alone' = while it's your only Character.
-const modOn = (s, pi, c) => { const w = c.mod.if, F = s.players[pi].field; return !w || (w === 'noGoof' ? !s.players[pi].goof : w === 'alone' ? F.length === 1 : F.filter(f => CARD[f.id].group === w && f.id !== c.id).length > 0); };
+const modOn = (s, pi, c) => { const w = c.mod.if, F = s.players[pi].field; return !w || (w === 'noGoof' ? !s.players[pi].goof : w === 'alone' ? F.length === 1 : F.some(f => CARD[f.id].group === w && f.id !== c.id)); };
+// Power added to each attack of p's Characters (the same for all of them). allAtk: every Character on both sides.
+const atkBonus = (s, pi) => modSum(s, pi, 'atk') + modSum(s, pi, 'allAtk') + modSum(s, 1 - pi, 'allAtk');
 // A Character's live numbers: DEF with modifiers, and `bonus` power added to each of its attacks.
-const statsOf = (s, pi, f) => ({ def: baseArmor(CARD[f.id]) + modSum(s, pi, 'def'), bonus: modSum(s, pi, 'atk') + modSum(s, pi, 'allAtk') + modSum(s, 1 - pi, 'allAtk') }); // def = armour; allAtk: every Character on both sides
+const statsOf = (s, pi, f) => ({ def: armorOf(s, pi, f), bonus: atkBonus(s, pi) });
+const armorOf = (s, pi, f) => baseArmor(CARD[f.id]) + modSum(s, pi, 'def'); // statsOf(...).def without the bonus
 // A move's power right now: printed power + passive bonuses + its own conditions
 // (mv.perAlly: +n for each of your other Characters, counting at most mv.allyMax of them; mv.late: +n while the opponent has LATE_BORE or more Boredom).
 const LATE_BORE = 10;
-const movePower = (s, pi, f, mv) => mv.power + statsOf(s, pi, f).bonus + (mv.perAlly || 0) * Math.min(mv.allyMax ?? 99, s.players[pi].field.length - 1) + (mv.late && s.players[1 - pi].bore >= LATE_BORE ? mv.late : 0);
+const movePower = (s, pi, f, mv) => mv.power + atkBonus(s, pi) + (mv.perAlly || 0) * Math.min(mv.allyMax ?? 99, s.players[pi].field.length - 1) + (mv.late && s.players[1 - pi].bore >= LATE_BORE ? mv.late : 0);
 const moveCost = (s, pi, mv) => mv.cost + (mv.ability ? 0 : modSum(s, 1 - pi, 'oppAttackCost'));
 const playCost = (s, pi, c) => Math.max(0, (c.cost ?? 1) + (c.type === 'evil' ? modSum(s, 1 - pi, 'oppEvilCost') : 0) + (c.group ? modSum(s, pi, 'cost:' + c.group) : 0)); // mod 'cost:<group>': that group costs you more/less
 // Played this turn and sick (or the opponent has mod.oppSick, e.g. Alek's House Rules): can't attack yet.
 const canAttack = (s, f, pi = s.turn) => !((CARD[f.id].sick || modSum(s, 1 - pi, 'oppSick') > 0) && f.t === s.turnNo);
+// A Character can't be played onto a full field. One function for apply and the bots' quick check (rkMaybe), so the rule lives in one place.
+const fieldFull = (s, pi, c) => c.type === 'character' && s.players[pi].field.length >= fieldMax(s);
 // shy Characters can't be picked to block while their side has a Character that isn't shy.
 const canBlock = (s, pi, i) => { const F = s.players[pi].field; return !!F[i] && (!CARD[F[i].id].shy || F.every(f => CARD[f.id].shy)); };
 // Why move m of field card f can't be used right now ('' = it can).
@@ -86,19 +101,22 @@ function newGame(decks, names, rng = Math.random) {
 }
 
 // apply's working copy. Hand-written because the bots copy the state for every move they consider and structuredClone was most of the
-// cost. Copies everything apply mutates in place (arrays, field cards, Items, stats, log); objects only ever replaced whole
+// cost. Copies everything apply mutates in place (hands, fields, field cards, Items, stats); objects only ever replaced whole
 // (f.once, s.roll, s.pending, hist entries, fin, events) are shared. A new mutable nested field must be added here.
-const cloneState = s0 => ({ ...s0, log: s0.log.slice(), events: [], ...(s0.hist && { hist: s0.hist.slice() }),
-  players: s0.players.map(p => ({ ...p, deck: p.deck.slice(), hand: p.hand.slice(), field: p.field.map(f => ({ ...f })), effects: p.effects.map(e => ({ ...e })),
-    ...(p.discard && { discard: p.discard.slice() }), ...(p.stats && { stats: { ...p.stats } }) })) }); // absent fields stay absent (same shape as a deep copy)
+// Copy-on-write: the log, history, decks and discard piles are shared with s0 too; apply replaces them with a new array the first
+// time it changes them (say, the history push, draw, toPile), so it never changes s0's.
+const cloneState = s0 => ({ ...s0, events: [],
+  players: s0.players.map(p => ({ ...p, hand: p.hand.slice(), field: p.field.map(f => ({ ...f })), effects: p.effects.map(e => ({ ...e })),
+    ...(p.stats && { stats: { ...p.stats } }) })) }); // absent fields stay absent (same shape as a deep copy)
 
 function apply(s0, p, a, rng = Math.random) {
   const s = cloneState(s0);
   const me = s.players[p], opp = s.players[1 - p];
   const said = []; // this action's log lines, kept with the card in s.hist
-  const say = t => { said.push(t); s.log.push(t); if (s.log.length > 60) s.log.shift(); };
+  let ownLog = false, ownPile = [false, false]; // copy-on-write (cloneState): this state's own log / discard piles yet?
+  const say = t => { said.push(t); if (!ownLog) { s.log = s.log.slice(); ownLog = true; } s.log.push(t); if (s.log.length > 60) s.log.shift(); };
   // Discard pile: every card that leaves play or the hand goes to its owner's pile, newest last (for later cards that pull from it).
-  const toPile = (pi, id) => { (s.players[pi].discard ||= []).push(id); };
+  const toPile = (pi, id) => { const P = s.players[pi]; if (!ownPile[pi]) { P.discard = P.discard ? P.discard.slice() : []; ownPile[pi] = true; } P.discard.push(id); };
   let tag = null; // while a card effect runs: { src: { p, zone, i, id, m? }, when }, copied onto every event it causes (the UI's cause -> effect highlight)
   const ev = e => s.events.push(tag ? { ...e, ...tag } : e);
   const at = (arr, i) => { if (!Number.isInteger(i) || !arr[i]) throw new Error('That card is gone.'); return arr[i]; };
@@ -111,7 +129,7 @@ function apply(s0, p, a, rng = Math.random) {
   };
   const draw = pi => {
     const pl = s.players[pi];
-    if (pl.deck.length) { pl.hand.push(pl.deck.shift()); ev({ k: 'draw', p: pi }); } else say(`${pl.name}'s deck is empty.`);
+    if (pl.deck.length) { pl.hand.push(pl.deck[0]); pl.deck = pl.deck.slice(1); ev({ k: 'draw', p: pi }); } else say(`${pl.name}'s deck is empty.`); // a new array: s0 shares the deck (cloneState)
   };
   const gain = (pi, key, n) => { // meters only; returns the real change
     const t = s.players[pi];
@@ -237,7 +255,7 @@ function apply(s0, p, a, rng = Math.random) {
   switch (a.type) {
     case 'play': {
       const id = at(me.hand, a.i), c = CARD[id];
-      if (c.type === 'character' && me.field.length >= fieldMax(s)) throw new Error(`Your field is full (${fieldMax(s)} Characters).`);
+      if (fieldFull(s, p, c)) throw new Error(`Your field is full (${fieldMax(s)} Characters).`);
       spend(playCost(s, p, c));
       me.hand.splice(a.i, 1);
       let src;
@@ -295,7 +313,7 @@ function apply(s0, p, a, rng = Math.random) {
       const ai = 1 - p, af = at(opp.field, s.pending.i), df = at(me.field, a.i);
       const ac = CARD[af.id], dc = CARD[df.id], mv = ac.moves[s.pending.m];
       if (!canBlock(s, p, a.i)) throw new Error(`${dc.name} is too scared to block.`);
-      const arm = tf => (mv.pierce ? 0 : statsOf(s, p, tf).def); // mv.pierce: armour doesn't count
+      const arm = tf => (mv.pierce ? 0 : armorOf(s, p, tf)); // mv.pierce: armour doesn't count
       const power = movePower(s, ai, af, mv), armor = arm(df), dmg = Math.max(0, power - armor), hit = dmg > 0;
       // a.order (optional): the defender's own spill order, field positions after the blocker; without it (or past its end) the spill goes in field order.
       const order = a.order == null ? [] : a.order;
@@ -433,7 +451,7 @@ function apply(s0, p, a, rng = Math.random) {
   const lost = [1 - s.turn, s.turn].find(i => s.players[i].bore >= BORE_MAX);
   if (lost !== undefined) { s.phase = 'over'; s.winner = 1 - lost; say(`${s.players[lost].name} got bored out. ${s.players[1 - lost].name} wins!`); }
   // History: every card played and Super used, with what it did (the History sheet in js/app.js)
-  if (a.type === 'play' || a.type === 'ability') { (s.hist ||= []).push({ p, id: a.type === 'play' ? s0.players[p].hand[a.i] : me.captain, t: s.turnNo, what: said }); if (s.hist.length > 40) s.hist.shift(); }
+  if (a.type === 'play' || a.type === 'ability') { s.hist = s.hist ? s.hist.slice() : []; s.hist.push({ p, id: a.type === 'play' ? s0.players[p].hand[a.i] : me.captain, t: s.turnNo, what: said }); if (s.hist.length > 40) s.hist.shift(); }
   s.seq++;
   return s;
 }
