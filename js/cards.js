@@ -94,7 +94,29 @@ CARDS.push(
   { id: 'terrain_chaotic_battlefield', type: 'terrain', name: 'Chaotic Battlefield', cost: 4, rarity: 'R', mod: { allAtk: 2 },
     clash: { onClash: [['wipe']], leave: true },
     text: 'Every Character on both sides gets +2 power. Clash: every Character is defeated, then this leaves.' },
+  // One per Captain theme (Nov 2026). tint: the placeholder scene's [sky, shapes] colours until real art exists.
+  { id: 'terrain_starfall_observatory', type: 'terrain', name: 'Starfall Observatory', cost: 4, rarity: 'R', mod: { goofBonus: 1 }, tint: ['#c9d4ff', '#2b3a8c'],
+    clash: { onTurnStart: [['goof', 'me', 1]] },
+    text: 'Whenever you gain Creativity, gain 1 more. Clash: start of your turn: +1 Creativity.' },
+  { id: 'terrain_rust_yard', type: 'terrain', name: 'Rust Yard', cost: 4, rarity: 'R', mod: { def: 1 }, tint: ['#f0d2b8', '#8a3f1c'],
+    clash: { onOppTurnStart: [['bore', 'opp', 1]] },
+    text: 'Your Characters get +1 armour. Clash: start of your opponent’s turn: opponent +1 Boredom.' },
+  { id: 'terrain_group_chat', type: 'terrain', name: 'The Group Chat', cost: 4, rarity: 'R', onTurnStart: [['draw', 'me', 1]], tint: ['#d7f0ff', '#2f6f9a'],
+    clash: { onTurnStart: [['draw', 'me', 1], ['draw', 'opp', 1]] },
+    text: 'Start of your turn: draw a card. Clash: start of your turn: both players draw a card.' },
+  { id: 'terrain_casino_floor', type: 'terrain', name: 'Casino Floor', cost: 3, rarity: 'R', onTurnStart: [['flip', [['actions', 'me', 1]], []]], tint: ['#ffe9a8', '#7a1d2c'],
+    clash: { onTurnStart: [['flip', [['bore', 'opp', 1]], []]] },
+    text: 'Start of your turn: flip a coin. Heads: +1 Action. Clash: heads gives opponent +1 Boredom instead.' },
+  { id: 'terrain_night_market', type: 'terrain', name: 'Night Market', cost: 4, rarity: 'R', onTurnStart: [['bore', 'me', -1]], tint: ['#e2d3f7', '#45286b'],
+    clash: { onOppTurnStart: [['goof', 'opp', -1]] },
+    text: 'Start of your turn: your Boredom -1. Clash: start of your opponent’s turn: opponent -1 Creativity.' },
+  { id: 'terrain_server_room', type: 'terrain', name: 'Server Room', cost: 5, rarity: 'R', mod: { actions: 1 }, tint: ['#d3f5e6', '#1d5e4a'],
+    clash: { onTurnStart: [['draw', 'me', 1]] },
+    text: 'Start of your turn: +1 Action. Clash: start of your turn: draw a card instead.' },
 );
+// Every starter deck gets its Captain's Terrain, 2 copies in place of its 2 Hidden Blades.
+const STARTER_TERRAIN = { captain_xee: 'terrain_starfall_observatory', captain_snazzyrhyno: 'terrain_chaotic_battlefield', captain_rotgrease: 'terrain_rust_yard' };
+for (const d of STARTERS) { const t = STARTER_TERRAIN[d.captain]; if (t && d.cards.item_hidden_blade === 2) { delete d.cards.item_hidden_blade; d.cards[t] = 2; } }
 const STARTER = STARTERS[0];
 
 const RULES = [

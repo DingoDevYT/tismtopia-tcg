@@ -376,6 +376,10 @@ function apply(s0, p, a, rng = Math.random) {
       const placed = pi => { const P = s.players[pi]; return [[P.captain, 'cap', 0], ...P.field.map((f, i) => [f.id, 'field', i]), ...P.effects.map((e, i) => [e.id, 'effects', i])]; };
       for (const [id, zone, i] of placed(1 - p)) runOps(1 - p, CARD[id].onTurnStart, CARD[id], { src: { p: 1 - p, zone, i, id }, when: 'turn' });
       for (const [id, zone, i] of placed(p)) runOps(p, CARD[id].onOppTurnStart, CARD[id], { src: { p, zone, i, id }, when: 'oppTurn' });
+      // Terrains (their Clash text while both players have one): the new player's onTurnStart, then the other player's onOppTurnStart
+      for (const [pi, key, when] of [[1 - p, 'onTurnStart', 'turn'], [p, 'onOppTurnStart', 'oppTurn']]) {
+        const T = terrainFx(s, pi); if (T?.[key]) runOps(pi, T[key], CARD[T.id], { src: { p: pi, zone: 'terrain', i: 0, id: T.id }, when });
+      }
       break;
     }
     // ---- manual tools for card text the effect data doesn't cover ----
