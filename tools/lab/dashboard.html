@@ -115,6 +115,13 @@
   .hm th.r { text-align: right; } .hm th.c { writing-mode: vertical-rl; transform: rotate(180deg); height: 96px; text-align: left; }
   .hm td { width: 40px; height: 30px; border-radius: 7px; text-align: center; font-weight: 800; font-variant-numeric: tabular-nums; color: #101320; transition: background .8s; cursor: default; }
   .hm td.self { background: transparent !important; color: var(--muted); }
+  .st-row { display: grid; grid-template-columns: 28px minmax(150px, 1.2fr) 70px 90px 70px minmax(260px, 2fr); gap: 12px; align-items: center; padding: 8px 0; border-top: 1px solid rgba(255,255,255,.05); font-size: 13px; }
+  .st-row .lbl { font-weight: 900; } .st-row .n { text-align: right; font-variant-numeric: tabular-nums; }
+  .wbars { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; align-items: end; height: 40px; }
+  .wbars div { position: relative; display: grid; justify-items: center; align-items: end; height: 100%; } .wbars i { width: 70%; border-radius: 4px 4px 2px 2px; background: #74a8f2; transition: height .8s; }
+  .wbars i.up { background: #3fd68f; } .wbars i.dn { background: #f2737c; } .wbars span { position: absolute; bottom: -15px; font-size: 9px; color: var(--muted); white-space: nowrap; }
+  .wbars div::after { content: ''; position: absolute; left: 8%; right: 8%; bottom: 50%; height: 1px; background: rgba(255,255,255,.18); }
+  @media (max-width: 900px) { .st-row { grid-template-columns: 28px 1fr 60px 70px; } .st-row .wb { grid-column: 1 / -1; } .st-row .g { display: none; } }
 </style></head>
 <body>
 <div class="lab-top">
@@ -148,6 +155,9 @@
   <section class="lab-panel s4"><div class="lab-h">The best mix <small>game theory: the deck mix nothing beats</small></div><div id="mix" class="muted">–</div>
     <p class="muted" style="font-size:12px;margin:10px 0 0">If one deck takes it all, it's the deck to beat. Several sharing it means a rock-paper-scissors cycle: each is countered by another.</p></section>
 
+  <section class="lab-panel s12"><div class="lab-h">Playstyles <small id="stMeta">evolved bot strategies · both bots play the same deck, so only the playstyle differs</small></div>
+    <div id="strats" class="muted">Set "Playstyle share" above 0 in Settings (e.g. 30%) and start a run to evolve strategies.</div></section>
+
   <section class="lab-panel s6"><div class="lab-h">What wins <small id="impMeta">card impact appears after ~1,500 games</small></div><div id="imp"></div></section>
   <section class="lab-panel s6"><div class="lab-h">Fire off a matchup</div>
     <div class="lab-row"><label style="flex:1 1 150px">Deck<select id="mA"></select></label><label style="flex:1 1 150px">Against<select id="mB"></select></label>
@@ -162,6 +172,8 @@
       <label>Population<input name="population" type="number" min="16"></label>
       <label>Evolve every<input name="evolve_every" type="number" min="20"><span class="h">matches</span></label>
       <label>Rated after<input name="min_games" type="number" min="4"><span class="h">games</span></label>
+      <label>Playstyle share<input name="strat_share" type="number" min="0" max="100" step="5"><span class="h">% of matches testing bot strategies</span></label>
+      <label>Playstyle bot tier<select name="strat_tier"><option>2</option><option>3</option><option>4</option><option>5</option></select><span class="h">3+ weigh every option</span></label>
       <label>Continue run<select id="runSel"></select></label>
     </form>
     <div class="lab-h" style="margin-top:18px">Activity</div><div class="lab-log" id="log"></div>
@@ -205,6 +217,7 @@ function award(id, key, artHtml, stat) { const el = $(id), a = el.querySelector(
 
 const post = (p, body) => fetch('/api/' + p, { method: 'POST', body: JSON.stringify(body || {}) }).then(r => r.json()).then(r => { if (r.result && r.result !== 'ok') alert(r.result); tick(); });
 function settings() { const f = $('set'), s = {}; for (const k of ['workers', 'games', 'population', 'evolve_every', 'min_games']) s[k] = +f.elements[k].value;
+  s.strat_share = (+f.elements.strat_share.value || 0) / 100; s.strat_tier = +f.elements.strat_tier.value;
   s.tiers = [...document.querySelectorAll('#tierBoxes input:checked')].map(x => x.value).join(',') || '1'; return s; }
 $('bStart').onclick = () => S.status === 'paused' ? post('resume') : post('start', { settings: settings(), run: $('runSel').value || null });
 $('bNew').onclick = () => post('start', { settings: settings(), fresh: true });
@@ -247,6 +260,7 @@ function render() {
   for (const el of $('set').querySelectorAll('input,select')) el.disabled = busy || st === 'stopping';
   if (!filled) { const f = $('set'), d = s.settings; for (const k of ['workers', 'games', 'population', 'evolve_every', 'min_games']) f.elements[k].value = d[k];
     f.elements.workers.max = s.cores; $('coresH').textContent = `of ${s.cores} on this PC`;
+    f.elements.strat_share.value = Math.round((d.strat_share || 0) * 100); f.elements.strat_tier.value = d.strat_tier ?? 3;
     $('tierBoxes').innerHTML = [0, 1, 2, 3, 4, 5].map(t => `<label><input type="checkbox" value="${t}"${String(d.tiers).split(',').includes(String(t)) ? ' checked' : ''}>${t}</label>`).join(''); filled = true; }
   const rs = $('runSel'), rk = s.runs.join('|'); if (rs.dataset.k !== rk) { rs.dataset.k = rk; rs.innerHTML = s.runs.length ? s.runs.map(r => `<option>${H(r)}</option>`).join('') : '<option value="">(a new one starts)</option>'; }
   $('sub').textContent = s.games ? `${fmt(s.games)} games of real Tismtopia rules, bot vs bot` : 'Start a run to see what wins.';
@@ -293,6 +307,12 @@ function render() {
     $('grid').className = ''; $('grid').innerHTML = `<div style="overflow:auto"><table class="hm"><tr><th></th>${m.names.map(n => `<th class="c" title="${H(n)}">${H(n)}</th>`).join('')}</tr>`
       + m.grid.map((row, i) => `<tr><th class="r" title="${H(m.names[i])}">${H(m.names[i])}</th>${row.map((p, j) => i === j ? '<td class="self">–</td>' : p == null ? '<td class="self">·</td>' : `<td style="background:${col(p)}" title="${H(m.names[i])} vs ${H(m.names[j])}: ${pc(p)} over ${m.games[i][j]} games">${Math.round(100 * p)}</td>`).join('')}</tr>`).join('') + '</table></div>';
     $('mix').className = ''; $('mix').innerHTML = m.mix.map(([n, w, k]) => bar('mix:' + k, n, w, null, null, 'pct0', 'gold')).join(''); }
+  if (s.strats && s.strats.length) { const base = s.weights_default, keys = Object.keys(base), short = { goof: 'Creat.', bore: 'Bored.', unit: 'Board', hp: 'HP', hand: 'Hand', item: 'Items', terrain: 'Terrain', act: 'Actions' };
+    $('stMeta').textContent = `${fmt(s.strat_games || 0)} playstyle games · bars: each weight against the default bot (the line = same as default)`;
+    $('strats').className = ''; $('strats').innerHTML = s.strats.map((x, i) => { tw('st:' + x.key, x.p);
+      return `<div class="st-row"><span class="rank" style="display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:${i ? 'var(--well)' : '#f2b51e'};color:${i ? 'inherit' : '#3a2a00'};font-weight:900;font-size:12px">${i + 1}</span>
+        <span class="lbl">${H(x.label)}${x.anchor ? '<span class="dtag">yardstick</span>' : ''}</span><span class="n">Elo ${x.elo}</span><span class="n" data-tw="st:${x.key}" data-f="pct">${pc(TW.get('st:' + x.key).cur)}</span><span class="n g">${fmt(x.games)}</span>
+        <span class="wb"><span class="wbars">${keys.map(k => { const r = (x.w[k] ?? base[k]) / base[k], h = Math.min(100, 50 * r); return `<div title="${k}: ${(x.w[k] ?? base[k]).toFixed(2)} (default ${base[k]})"><i class="${r > 1.15 ? 'up' : r < 0.85 ? 'dn' : ''}" style="height:${h}%"></i><span>${short[k]}</span></div>`; }).join('')}</span></span></div>`; }).join(''); }
   if (dvKey) drawDeck(false);
 }
 async function tick() { try { S = await (await fetch('/api/state')).json(); polled = Date.now(); render(); } catch (e) { $('status').textContent = 'lab offline'; $('status').className = 'lab-pill'; } }

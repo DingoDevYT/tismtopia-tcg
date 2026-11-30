@@ -86,11 +86,15 @@ function rkOptions(s, p) {
 const rkKind = (s, p, a) => (a.type === 'play' ? CARD[s.players[p].hand[a.i]].type
   : a.type === 'attack' ? (CARD[s.players[p].field[a.i].id].moves[a.m].ability ? 'move' : 'attack') : a.type);
 const rkBest = (list, score) => list.reduce((b, x) => (score(x) > score(b) ? x : b), list[0]);
-// Board score from p's side (the same weights as tools/sim.js).
+// Board score from p's side. RK_W = how much each thing is worth: the hand-tuned defaults (the same as tools/sim.js) everywhere in
+// the game; the deck lab's strategy mode swaps in evolved sets per player (rkWeights) to find which playstyle wins.
+const RK_W_DEFAULT = Object.freeze({ goof: 0.6, bore: 2.5, unit: 1.5, hp: 0.8, hand: 0.6, item: 2.2, terrain: 3, act: 0.5 });
+let RK_W = RK_W_DEFAULT;
+const rkWeights = w => { RK_W = w ? { ...RK_W_DEFAULT, ...w } : RK_W_DEFAULT; };
 function rkVal(s, p) {
   if (s.phase === 'over') return s.winner === p ? 1e6 : -1e6;
-  const side = x => x.goof * 0.6 - x.bore * 2.5 + x.field.reduce((n, f) => n + 1.5 + f.hp * 0.8, 0) + x.hand.length * 0.6 + x.effects.length * 2.2 + (x.terrain ? 3 : 0);
-  return side(s.players[p]) - side(s.players[1 - p]) + (s.turn === p ? s.actions : s.players[p].bank) * 0.5;
+  const W = RK_W, side = x => x.goof * W.goof - x.bore * W.bore + x.field.reduce((n, f) => n + W.unit + f.hp * W.hp, 0) + x.hand.length * W.hand + x.effects.length * W.item + (x.terrain ? W.terrain : 0);
+  return side(s.players[p]) - side(s.players[1 - p]) + (s.turn === p ? s.actions : s.players[p].bank) * W.act;
 }
 // Defender p picks the blocker that loses least (survives if it can, takes the least damage).
 // Field positions that may block (a shy Character can't while a braver one is there: canBlock in js/game.js).
@@ -188,7 +192,7 @@ function rkPlat(g, p, timed) {
 // Platinum, Diamond and Master: Gold's plan, checked against the other actions on copies of the game (attacks resolved with your best
 // block). Each candidate is followed `depth` more actions into the same turn (the best few at each step, or ending the turn);
 // the plan wins ties, so the lookahead only overrides it for a clearly better board, and a winning line is always found.
-const rkEndV = (n, p) => rkVal(rkTry(n, p, RK_END) || n, p) + 0.5 * n.actions;
+const rkEndV = (n, p) => rkVal(rkTry(n, p, RK_END) || n, p) + RK_W.act * n.actions;
 function rkScore1(g, p, a) { const n = rkResolve(rkTry(g, p, a), p); return n ? rkVal(n, p) : -Infinity; }
 function rkLook(n, p, depth, width) {
   if (!n) return -Infinity;

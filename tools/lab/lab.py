@@ -19,7 +19,27 @@ import argparse, hashlib, http.server, json, math, os, queue, random, socketserv
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 DATA = os.path.join(HERE, 'data')
-DEFAULTS = dict(workers=max(1, (os.cpu_count() or 2) - 1), tiers='1', games=4, population=64, evolve_every=400, min_games=40)  # tier 1 (Silver) is ~6x faster than Gold
+DEFAULTS = dict(workers=max(1, (os.cpu_count() or 2) - 1), tiers='1', games=4, population=64, evolve_every=400, min_games=40,  # tier 1 (Silver) is the fastest bot
+                strat_share=0.0, strat_tier=3)  # playstyle matches: share of all matches, and the bot tier that plays them (3+ lean on the weights most)
+
+# ---------------- playstyles (evolved bot strategies) ----------------
+# A playstyle is a set of board-score weights for the bots (RK_W in js/ranked.js): how much they value Creativity, avoiding Boredom,
+# Characters on the field and their HP, cards in hand, Items, a Terrain, and saved Actions. Both bots play the same deck, so the
+# playstyle is the only difference; the strongest are mutated, like decks.
+W_LABEL = {'goof': ('Super-hungry', 'Ignores Creativity'), 'bore': ('Defensive', 'Reckless'), 'unit': ('Board-filler', 'Lean board'), 'hp': ('Tank-minded', 'Trades freely'),
+           'hand': ('Card hoarder', 'Plays it all'), 'item': ('Item-heavy', 'Skips Items'), 'terrain': ('Terrain-focused', 'Skips Terrains'), 'act': ('Action-saver', 'Spends every Action')}
+
+
+def w_label(w, base):
+    r = sorted(((w[k] / base[k], k) for k in base if base[k]), reverse=True)
+    out = [W_LABEL[k][0] for x, k in r[:2] if x > 1.25] + [W_LABEL[k][1] for x, k in r[::-1][:1] if x < 0.6]
+    return ' · '.join(out) or 'Balanced'
+
+
+def w_mutate(w, rng):
+    w = dict(w)
+    for k in rng.sample(list(w), rng.randint(1, 3)): w[k] = round(max(0.0, w[k] * math.exp(rng.gauss(0, 0.35)) + rng.gauss(0, 0.05)), 3)
+    return w
 
 
 # ---------------- workers ----------------
@@ -88,7 +108,10 @@ def db_open(path):
       CREATE TABLE IF NOT EXISTS decks (key TEXT PRIMARY KEY, captain TEXT, cards TEXT, origin TEXT, born REAL, elo REAL DEFAULT 1000,
         games INTEGER DEFAULT 0, wins INTEGER DEFAULT 0, alive INTEGER DEFAULT 1, anchor INTEGER DEFAULT 0);
       CREATE TABLE IF NOT EXISTS games (a TEXT, b TEXT, tier INTEGER, winner INTEGER, turns INTEGER, a_first INTEGER, at REAL);
-      CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT);''')
+      CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT);
+      CREATE TABLE IF NOT EXISTS strats (key TEXT PRIMARY KEY, w TEXT, origin TEXT, born REAL, elo REAL DEFAULT 1000, games INTEGER DEFAULT 0, wins INTEGER DEFAULT 0,
+        alive INTEGER DEFAULT 1, anchor INTEGER DEFAULT 0);
+      CREATE TABLE IF NOT EXISTS strat_games (a TEXT, b TEXT, deck TEXT, tier INTEGER, winner INTEGER, turns INTEGER, a_first INTEGER, at REAL);''')
     return db
 
 
@@ -196,7 +219,7 @@ class Lab:
 
     def reset_counters(self):
         self.games = 0; self.run_games = 0; self.t0 = time.time(); self.first = [0, 0]; self.turns = 0; self.unfinished = 0
-        self.caps = {}; self.tiers = {}; self.rate = []; self.decks_alive = 0
+        self.caps = {}; self.tiers = {}; self.rate = []; self.decks_alive = 0; self.strat_games = 0
 
     def say(self, msg):
         self.log = (self.log + [time.strftime('%H:%M:%S ') + msg])[-40:]
@@ -211,6 +234,7 @@ class Lab:
             if self.status != 'idle': return 'already running'
             s = dict(DEFAULTS); s.update({k: v for k, v in (settings or {}).items() if k in DEFAULTS})
             for k in ('workers', 'games', 'population', 'evolve_every', 'min_games'): s[k] = max(1, int(s[k]))
+            s['strat_share'] = min(1.0, max(0.0, float(s['strat_share']))); s['strat_tier'] = min(5, max(0, int(s['strat_tier'])))
             s['workers'] = min(s['workers'], os.cpu_count() or 1)
             s['tiers'] = ','.join(str(int(t)) for t in str(s['tiers']).split(',') if t.strip() and 0 <= int(t) <= 5) or '1,2'
             name = time.strftime('run-%Y%m%d-%H%M%S') if fresh or not (run or self.runs()) else (run or self.runs()[0])
@@ -243,7 +267,16 @@ class Lab:
         for d in self.cat['prebuilt']: add_deck(db, d['captain'], d['cards'], 'prebuilt:' + d['id'], anchor=1)
         alive = db.execute('SELECT COUNT(*) FROM decks WHERE alive = 1').fetchone()[0]
         for _ in range(max(0, s['population'] - alive)): add_deck(db, *D.random(), 'random')
+        base = self.cat['weights']
+        def add_strat(w, origin, anchor=0):
+            k = hashlib.sha1(json.dumps(sorted(w.items())).encode()).hexdigest()[:10]
+            db.execute('INSERT OR IGNORE INTO strats (key, w, origin, born, anchor) VALUES (?,?,?,?,?)', (k, json.dumps(w), origin, time.time(), anchor))
+            db.execute('UPDATE strats SET alive = 1 WHERE key = ?', (k,))
+        add_strat(dict(base), 'default', anchor=1)  # today's hand-tuned bot, the yardstick
+        for _ in range(max(0, 16 - db.execute('SELECT COUNT(*) FROM strats WHERE alive = 1').fetchone()[0])): add_strat(w_mutate(base, rng), 'random')
         db.execute("INSERT OR REPLACE INTO meta VALUES ('settings', ?)", (json.dumps(s),)); db.commit()
+        SP = lambda: db.execute('SELECT key, w, elo, games FROM strats WHERE alive = 1').fetchall()
+        sp = SP(); smatches = 0
         self.games = db.execute('SELECT COUNT(*) FROM games').fetchone()[0]
         self.load_counters(db)
         tiers = [int(t) for t in s['tiers'].split(',')]
@@ -284,6 +317,12 @@ class Lab:
                         jobs.put({'id': nid, 'a': deck(ka), 'b': deck(kb), 'ta': m['tier'], 'tb': m['tier'], 'n': per, 'seed': rng.getrandbits(31), 'ka': ka, 'kb': kb, 'tier': m['tier'], 'm': m['id']})
                         pending += 1
                 while not self.pause_ev.is_set() and pending < len(workers) * 12:
+                    if s['strat_share'] and rng.random() < s['strat_share'] and len(sp) >= 2:  # a playstyle match: same deck (a strong one) on both sides
+                        x = min(rng.sample(sp, min(3, len(sp))), key=lambda r: r[3]); y = rng.choice([r for r in sp if r[0] != x[0]])
+                        dk = rng.choice(sorted(P, key=lambda d: -d[3])[:16]); nid += 1
+                        jobs.put({'id': nid, 'a': deck(dk[0]), 'b': deck(dk[0]), 'ta': s['strat_tier'], 'tb': s['strat_tier'], 'wa': json.loads(x[1]), 'wb': json.loads(y[1]),
+                                  'n': s['games'], 'seed': rng.getrandbits(31), 'sa': x[0], 'sb': y[0], 'dk': dk[0], 'tier': s['strat_tier'], 'strat': 1})
+                        pending += 1; continue
                     x = min(rng.sample(P, min(4, len(P))), key=lambda d: d[4])
                     near = sorted(P, key=lambda d: abs(d[3] - x[3]))[1:12] or P
                     y = rng.choice(near if rng.random() < 0.7 else P); t = rng.choice(tiers); nid += 1
@@ -293,6 +332,11 @@ class Lab:
                 except queue.Empty: continue
                 pending -= 1
                 if 'err' in res: self.say('worker error: ' + res['err'][:200]); continue
+                if j.get('strat'):
+                    self.record_strat(db, j, res); smatches += 1
+                    if smatches % 120 == 0: evolve_strats(db, rng, add_strat); db.commit(); sp = SP()
+                    elif smatches % 20 == 0: db.commit(); sp = SP()
+                    continue
                 self.record(db, j, res)
                 matches += 1
                 if matches % s['evolve_every'] == 0: evolve(db, D, s); db.commit(); P = pop()
@@ -339,6 +383,19 @@ class Lab:
             v = m['vs'].setdefault(kb, [0, 0]); v[0] += wa; v[1] += wa + wb
             if m['left'] <= 0: m['done'] = True; self.say(f'matchup #{m["id"]} done: {m["w"]}-{m["l"]}')
 
+    def record_strat(self, db, j, res):
+        sa, sb, now = j['sa'], j['sb'], time.time()
+        db.executemany('INSERT INTO strat_games VALUES (?,?,?,?,?,?,?,?)', [(sa, sb, j['dk'], j['tier'], w, t, af, now) for w, t, af in res['r']])
+        ea, eb = [db.execute('SELECT elo FROM strats WHERE key = ?', (k,)).fetchone()[0] for k in (sa, sb)]
+        wa = wb = 0
+        for w, turns, af in res['r']:
+            self.games += 1; self.run_games += 1; self.strat_games += 1
+            if w < 0: continue
+            wa += w == 0; wb += w == 1
+            exp = 1 / (1 + 10 ** ((eb - ea) / 400)); d = 12 * ((w == 0) - exp); ea += d; eb -= d
+        db.execute('UPDATE strats SET elo = ?, games = games + ?, wins = wins + ? WHERE key = ?', (ea, wa + wb, wa, sa))
+        db.execute('UPDATE strats SET elo = ?, games = games + ?, wins = wins + ? WHERE key = ?', (eb, wa + wb, wb, sb))
+
     # --- what the dashboard reads ---
     def state(self, light=False):
         st = {'status': self.status, 'settings': self.settings, 'defaults': DEFAULTS, 'cores': os.cpu_count(), 'run': os.path.basename(self.path or '')[:-7] if self.path else None,
@@ -358,6 +415,11 @@ class Lab:
                     top.append({'key': k, 'name': nm, 'captain': self.capname.get(cap, cap), 'cap_id': cap, 'elo': round(elo), 'p': p, 'lo': lo, 'hi': hi, 'games': g, 'alive': alive, 'anchor': anchor,
                                 'cards': sorted(([self.cardname.get(c, c), n, c] for c, n in cards.items()), key=lambda x: (-x[1], x[0]))})
                 st['top'] = top
+                base = self.cat['weights']; st['weights_default'] = base; st['strats'] = []
+                for k, w, origin, elo, g, wins, anchor in db.execute('SELECT key, w, origin, elo, games, wins, anchor FROM strats WHERE games >= 20 ORDER BY elo DESC LIMIT 12'):
+                    w = json.loads(w); p, lo, hi = wilson(wins, g)
+                    st['strats'].append({'key': k, 'label': 'Default bot' if anchor else w_label(w, base), 'w': w, 'elo': round(elo), 'p': p, 'lo': lo, 'hi': hi, 'games': g, 'anchor': anchor})
+                st['strat_games'] = db.execute('SELECT COUNT(*) FROM strat_games').fetchone()[0]
                 st['decks_tried'] = db.execute('SELECT COUNT(*) FROM decks WHERE games > 0').fetchone()[0]  # every deck that has played, not just the live pool
                 st['prebuilt'] = [{'id': d['id'], 'name': d['name']} for d in self.cat['prebuilt']]
                 # how often each card shows up in the 10 best rated decks: the statistically favoured build
@@ -382,6 +444,14 @@ class Lab:
                     top = self.state(light=True).get('top', [])[:10]
                     if len(top) >= 3: self.meta = meta_analysis(self.path, [d['name'] for d in top], [d['key'] for d in top])
                 except Exception as e: self.say('analysis error: ' + str(e)[:120])
+
+
+def evolve_strats(db, rng, add_strat):
+    """Retire the 2 weakest evolved playstyles, add 2 mutants of the best and 1 of a random good one (the default bot stays)."""
+    rows = sorted(db.execute('SELECT key, w, elo, games, anchor FROM strats WHERE alive = 1 AND games >= 40').fetchall(), key=lambda r: r[2])
+    if len(rows) < 6: return
+    for r in [r for r in rows if not r[4]][:2]: db.execute('UPDATE strats SET alive = 0 WHERE key = ?', (r[0],))
+    for r in rows[-2:] + [rng.choice(rows[len(rows) // 2:])]: add_strat(w_mutate(json.loads(r[1]), rng), 'mutant:' + r[0])
 
 
 def evolve(db, D, s):
