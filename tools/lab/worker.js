@@ -10,7 +10,8 @@ const root = path.join(__dirname, '..', '..'), read = f => fs.readFileSync(path.
 // vm context every global the engine touches (Math, Object, Number, ...) goes through a slow lookup, which made games ~1.8x slower.
 // This process is only a worker, so the engine having the real Math.random (seeded below) is fine.
 const E = vm.runInThisContext('(function () {\n' + ['js/cards-data.js', 'js/card-overrides.js', 'js/cards.js', 'js/game.js'].map(read).join('\n;\n') + '\n;\n' + part('js/prebuilt.js') + '\n;\n' + part('js/ranked.js')
-  + '\nreturn { newGame, rkPick, rkTry, rkWeights, RK_W_DEFAULT, PB_DECKS, RK_NEW, CARDS, CAPTAINS, DECK_SIZE, MAX_COPIES };\n})', { filename: 'engine.js' })();
+  + '\n;\n' + read('tools/lab/expert.js') // tier 6: the expert (Monte Carlo search) bot, lab only
+  + '\nreturn { newGame, rkPick: (s, p, t) => (t >= 6 ? xpPick(s, p) : rkPick(s, p, t)), rkTry, rkWeights, RK_W_DEFAULT, PB_DECKS, RK_NEW, CARDS, CAPTAINS, DECK_SIZE, MAX_COPIES };\n})', { filename: 'engine.js' })();
 const { newGame, rkPick, rkTry, rkWeights, PB_DECKS } = E;
 const seedRng = seed => { let a = seed >>> 0; Math.random = () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 

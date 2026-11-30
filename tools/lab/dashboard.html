@@ -161,19 +161,19 @@
   <section class="lab-panel s6"><div class="lab-h">What wins <small id="impMeta">card impact appears after ~1,500 games</small></div><div id="imp"></div></section>
   <section class="lab-panel s6"><div class="lab-h">Fire off a matchup</div>
     <div class="lab-row"><label style="flex:1 1 150px">Deck<select id="mA"></select></label><label style="flex:1 1 150px">Against<select id="mB"></select></label>
-      <label style="width:86px">Games<input id="mN" type="number" value="200" min="2" step="2"></label><label style="width:86px">Bot tier<select id="mT"><option>0</option><option selected>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
+      <label style="width:86px">Games<input id="mN" type="number" value="200" min="2" step="2"></label><label style="width:86px">Bot tier<select id="mT"><option>0</option><option selected>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option value="6">6 Expert</option></select></label>
       <button class="lab-btn" id="mGo">Run</button></div>
     <div id="mList" style="margin-top:10px"></div>
     <div class="lab-h" style="margin-top:18px">Settings</div>
     <form class="lab-f" id="set" onsubmit="return false">
       <label>Cores<input name="workers" type="number" min="1"><span class="h" id="coresH"></span></label>
-      <label>Bot tiers<div class="tiers" id="tierBoxes"></div><span class="h">1 is fastest; 3-5 think ~0.5 s a move</span></label>
+      <label>Bot tiers<div class="tiers" id="tierBoxes"></div><span class="h">1 is fastest; 3-5 look ahead; 6 = expert (Monte Carlo, a few seconds a game)</span></label>
       <label>Games per match<input name="games" type="number" min="2" step="2"></label>
       <label>Population<input name="population" type="number" min="16"></label>
       <label>Evolve every<input name="evolve_every" type="number" min="20"><span class="h">matches</span></label>
       <label>Rated after<input name="min_games" type="number" min="4"><span class="h">games</span></label>
       <label>Playstyle share<input name="strat_share" type="number" min="0" max="100" step="5"><span class="h">% of matches testing bot strategies</span></label>
-      <label>Playstyle bot tier<select name="strat_tier"><option>2</option><option>3</option><option>4</option><option>5</option></select><span class="h">3+ weigh every option</span></label>
+      <label>Playstyle bot tier<select name="strat_tier"><option>2</option><option>3</option><option>4</option><option>5</option><option value="6">6 Expert</option></select><span class="h">3+ weigh every option</span></label>
       <label>Continue run<select id="runSel"></select></label>
     </form>
     <div class="lab-h" style="margin-top:18px">Activity</div><div class="lab-log" id="log"></div>
@@ -261,7 +261,7 @@ function render() {
   if (!filled) { const f = $('set'), d = s.settings; for (const k of ['workers', 'games', 'population', 'evolve_every', 'min_games']) f.elements[k].value = d[k];
     f.elements.workers.max = s.cores; $('coresH').textContent = `of ${s.cores} on this PC`;
     f.elements.strat_share.value = Math.round((d.strat_share || 0) * 100); f.elements.strat_tier.value = d.strat_tier ?? 3;
-    $('tierBoxes').innerHTML = [0, 1, 2, 3, 4, 5].map(t => `<label><input type="checkbox" value="${t}"${String(d.tiers).split(',').includes(String(t)) ? ' checked' : ''}>${t}</label>`).join(''); filled = true; }
+    $('tierBoxes').innerHTML = [0, 1, 2, 3, 4, 5, 6].map(t => `<label><input type="checkbox" value="${t}"${String(d.tiers).split(',').includes(String(t)) ? ' checked' : ''}>${t}</label>`).join(''); filled = true; }
   const rs = $('runSel'), rk = s.runs.join('|'); if (rs.dataset.k !== rk) { rs.dataset.k = rk; rs.innerHTML = s.runs.length ? s.runs.map(r => `<option>${H(r)}</option>`).join('') : '<option value="">(a new one starts)</option>'; }
   $('sub').textContent = s.games ? `${fmt(s.games)} games of real Tismtopia rules, bot vs bot` : 'Start a run to see what wins.';
 

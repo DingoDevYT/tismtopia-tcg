@@ -234,9 +234,9 @@ class Lab:
             if self.status != 'idle': return 'already running'
             s = dict(DEFAULTS); s.update({k: v for k, v in (settings or {}).items() if k in DEFAULTS})
             for k in ('workers', 'games', 'population', 'evolve_every', 'min_games'): s[k] = max(1, int(s[k]))
-            s['strat_share'] = min(1.0, max(0.0, float(s['strat_share']))); s['strat_tier'] = min(5, max(0, int(s['strat_tier'])))
+            s['strat_share'] = min(1.0, max(0.0, float(s['strat_share']))); s['strat_tier'] = min(6, max(0, int(s['strat_tier'])))
             s['workers'] = min(s['workers'], os.cpu_count() or 1)
-            s['tiers'] = ','.join(str(int(t)) for t in str(s['tiers']).split(',') if t.strip() and 0 <= int(t) <= 5) or '1,2'
+            s['tiers'] = ','.join(str(int(t)) for t in str(s['tiers']).split(',') if t.strip() and 0 <= int(t) <= 6) or '1'  # 6 = the expert (Monte Carlo) bot, tools/lab/expert.js
             name = time.strftime('run-%Y%m%d-%H%M%S') if fresh or not (run or self.runs()) else (run or self.runs()[0])
             self.settings = s; self.path = os.path.join(DATA, name + '.sqlite'); self.reset_counters()
             self.stop_ev.clear(); self.pause_ev.clear(); self.status = 'running'; self.matchups = [m for m in self.matchups if m['done']]
