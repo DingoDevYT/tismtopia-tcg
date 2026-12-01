@@ -56,7 +56,7 @@ function modSum(s, pi, key) {
 const modOne = (s, pi, c, key) => (c.mod?.[key] && modOn(s, pi, c) ? c.mod[key] : 0);
 // mod.if: 'noGoof' = while you have 0 Creativity; any other word = while you have another Character of that group on the field.
 // mod.if 'alone' = while it's your only Character.
-const modOn = (s, pi, c) => { const w = c.mod.if, F = s.players[pi].field; return !w || (w === 'noGoof' ? !s.players[pi].goof : w === 'alone' ? F.length === 1 : F.some(f => hasArch(CARD[f.id], w) && f.id !== c.id)); }; // any other word = an archetype (js/cards.js ARCHETYPES)
+const modOn = (s, pi, c) => { const w = c.mod.if, F = s.players[pi].field; return !w || (w === 'noGoof' ? !s.players[pi].goof : w === 'alone' ? F.length === 1 : F.some(f => (hasArch(CARD[f.id], w) || CARD[f.id].group === w) && f.id !== c.id)); }; // any other word = an archetype (js/cards.js ARCHETYPES) or a card family (`group`, e.g. Enoch)
 // Power added to each attack of p's Characters (the same for all of them). allAtk: every Character on both sides.
 const atkBonus = (s, pi) => modSum(s, pi, 'atk') + modSum(s, pi, 'allAtk') + modSum(s, 1 - pi, 'allAtk');
 // A Character's live numbers: DEF with modifiers, and `bonus` power added to each of its attacks.

@@ -157,22 +157,22 @@ const CARD = Object.assign(Object.create(null), Object.fromEntries([...CAPTAINS,
 const ARCHETYPES = {
   Butter: ['scrunge_custard', 'scrunge_whippie', 'scrunge_monterey', 'scrunge_snoob', 'scrunge_bobby'],
   Bird: ['anonagon_jeremy', 'Jonathan', 'Duke Featherton', 'Empress Penguin'],
-  Dragon: ['jegg_poinsettia', 'jegg_sapphire', 'jegg_brulee', 'scrunge_wiffle_salamander'],
-  Enoch: ['jangle_enoch', 'jangle_enoch_son'],
+  Dragon: ['jegg_poinsettia', 'jegg_sapphire', 'jegg_brulee', 'scrunge_wiffle_salamander', 'scrunge_wiffle_v2', 'scrunge_wiffle_v3', 'jangle_vesper'], // every Wiffle: a gummy dragon
+  Demonic: ['jangle_enoch', 'jangle_enoch_son', 'jegg_anxio'],
   Machine: ['jegg_u2', 'scrunge_robo_cat_girl', 'lord_osric_hayden'],
-  Cat: ['scrunge_robo_cat_girl', 'scrunge_june', 'scrunge_scugs'],
+  Cat: ['scrunge_june', 'scrunge_scugs'],
   Beast: ['jangle_fenrik', 'jangle_water_dog', 'jegg_jenosu'],
-  Star: ['scrunge_nexus', 'scrunge_atlas', 'scrunge_wiffle_v3'],
-  Night: ['jangle_vesper', 'scrunge_dusk'],
-  Bug: ['scrunge_corin'],
+  Star: ['scrunge_nexus', 'scrunge_atlas'],
+  Night: ['scrunge_dusk', 'scrunge_corin'],
 };
 const archOf = c => (c && (c.archetypes || (c.group ? [c.group] : []))) || []; // a card made later with only `group` (tests, tools) counts too
 const hasArch = (c, a) => archOf(c).includes(a);
-// c.archetypes from the lists above (a card's older `group` field counts too)
+// c.archetypes from the lists above. A card's older `group` field still counts when it names an archetype (Butter); one that doesn't
+// (Enoch) stays a hidden family for effects like Enoch's "another Enoch" (see modOn in js/game.js) and isn't shown.
 function giveArchetypes(cards) {
   for (const c of cards) {
     const a = Object.keys(ARCHETYPES).filter(k => ARCHETYPES[k].includes(c.id) || ARCHETYPES[k].includes(c.name));
-    if (c.group && !a.includes(c.group)) a.unshift(c.group);
+    if (c.group && ARCHETYPES[c.group] && !a.includes(c.group)) a.unshift(c.group);
     if (a.length) c.archetypes = a;
   }
 }

@@ -162,6 +162,8 @@ function mechanics() {
   g = fresh(); g.players[0].field = [F('scrunge_custard'), F('scrunge_snoob')]; ok(statsOf(g, 0, g.players[0].field[0]).bonus === 1, 'Custard: Snoob counts as another Butter');
   g.players[0].field = [F('scrunge_custard'), F('scrunge_bobby')]; ok(statsOf(g, 0, g.players[0].field[0]).bonus === 1, 'Custard: Bobby counts as another Butter');
   g.players[0].field = [F('scrunge_custard'), F('jangle_grim')]; ok(statsOf(g, 0, g.players[0].field[0]).bonus === 0, 'Custard: a non-Butter does not count');
+  g.players[0].field = [F('jangle_enoch'), F('jegg_anxio')]; ok(statsOf(g, 0, g.players[0].field[0]).bonus === 0, 'Enoch: anxiø is Demonic but not an Enoch, no boost');
+  g.players[0].field = [F('jangle_enoch'), F('jangle_enoch_son')]; ok(statsOf(g, 0, g.players[0].field[0]).bonus === 1, 'Enoch: another Enoch still boosts');
   g = play1('item_spring_cleaning', [], [{ id: 'item_butter', turns: 2 }, { id: 'item_bee_swarm', turns: 3 }]); ok(g.players[1].effects.map(e => e.id).join() === 'item_butter' && g.players[0].hand.length === 1, 'Spring Cleaning: newest Item gone, draw 1');
   g = fresh(); g.players[1].hand = ['t_wall']; g.players[1].deck = Array(8).fill('t_wall'); g = apply(g, 0, { type: 'end' });
   ok(g.players[1].hand.length === 2, 'a card in hand: the usual 1 draw');
