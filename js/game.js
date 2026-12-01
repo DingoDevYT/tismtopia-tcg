@@ -62,6 +62,7 @@ const atkBonus = (s, pi) => modSum(s, pi, 'atk') + modSum(s, pi, 'allAtk') + mod
 // A Character's live numbers: DEF with modifiers, and `bonus` power added to each of its attacks.
 const statsOf = (s, pi, f) => ({ def: armorOf(s, pi, f), bonus: atkBonus(s, pi) });
 const armorOf = (s, pi, f) => baseArmor(CARD[f.id]) + modSum(s, pi, 'def'); // statsOf(...).def without the bonus
+const noArmor = mv => !!(mv.pierce || mv.shieldBreak); // pierce / Shield Break: armour doesn't count against this move (blocker and spill-over alike)
 // A move's power right now: printed power + passive bonuses + its own conditions
 // (mv.perAlly: +n for each of your other Characters, counting at most mv.allyMax of them; mv.late: +n while the opponent has LATE_BORE or more Boredom).
 const LATE_BORE = 10;
@@ -313,7 +314,7 @@ function apply(s0, p, a, rng = Math.random) {
       const ai = 1 - p, af = at(opp.field, s.pending.i), df = at(me.field, a.i);
       const ac = CARD[af.id], dc = CARD[df.id], mv = ac.moves[s.pending.m];
       if (!canBlock(s, p, a.i)) throw new Error(`${dc.name} is too scared to block.`);
-      const arm = tf => (mv.pierce ? 0 : armorOf(s, p, tf)); // mv.pierce: armour doesn't count
+      const arm = tf => (noArmor(mv) ? 0 : armorOf(s, p, tf)); // pierce / Shield Break: armour doesn't count
       const power = movePower(s, ai, af, mv), armor = arm(df), dmg = Math.max(0, power - armor), hit = dmg > 0;
       // a.order (optional): the defender's own spill order, field positions after the blocker; without it (or past its end) the spill goes in field order.
       const order = a.order == null ? [] : a.order;
@@ -323,7 +324,7 @@ function apply(s0, p, a, rng = Math.random) {
       while (left > 0) {
         const tf = me.field[ti];
         if (!tf) { bore = guardBore(p, left); gain(p, 'bore', bore); break; }
-        const through = Math.max(ti === a.i && mv.shieldBreak ? CHIP_MIN : 0, left - arm(tf)); // Shield Break: the blocker takes at least CHIP_MIN; spill-over doesn't
+        const through = Math.max(0, left - arm(tf));
         let taken = Math.min(through, tf.hp);
         // Survive on 1 HP and stop the rest: the Character's own once-per-game `unkillable`, else a lastStand Item.
         const own = taken >= tf.hp && CARD[tf.id].unkillable && !tf.saved, save = taken >= tf.hp && !own && fxWith(p, 'lastStand');
@@ -339,7 +340,7 @@ function apply(s0, p, a, rng = Math.random) {
       }
       ev({ k: 'attack', p: ai, i: s.pending.i, target: { p, i: a.i }, move: mv.name, roll: { atk: power, def: armor, dmg, hit, spill: spill.length, bore, hits } });
       s.roll = { seq: s.seq + 1, atk: power, def: armor, dmg, hit, a: af.id, d: df.id, by: ai, bore };
-      say(`${mv.name} hits ${dc.name} for ${power}${armor ? ` (armour ${armor})` : ''}: ` + (hit ? `${dmg} damage${spill.length ? `, spilling over: ${spill.join(', ')}` : ''}${bore ? `, ${me.name} +${bore} Boredom` : ''}.` : hits[0]?.taken ? `blocked, but ${dc.name} still takes ${hits[0].taken} (no extra effect).` : 'all blocked!'));
+      say(`${mv.name} hits ${dc.name} for ${power}${armor ? ` (armour ${armor})` : ''}: ` + (hit ? `${dmg} damage${spill.length ? `, spilling over: ${spill.join(', ')}` : ''}${bore ? `, ${me.name} +${bore} Boredom` : ''}.` : 'all blocked!'));
       if (hit) {
         const src = { p: ai, zone: 'field', i: s.pending.i, id: af.id };
         runOps(ai, mv.onHit, ac, { self: { p: ai, i: s.pending.i }, target: { p, i: a.i }, src, when: 'hit' });

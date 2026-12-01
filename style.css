@@ -486,7 +486,7 @@ img[data-asset] { visibility: hidden; } /* still being decrypted (js/assets.js):
 @keyframes flip { 0% { transform: translateY(70px) rotateY(0); } 50% { transform: translateY(-90px) rotateY(900deg); } 100% { transform: none rotateY(1800deg); } }
 @keyframes hold { 0%, 82% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes rise { from { opacity: 0; transform: translateY(12px); } }
-.toss { position: fixed; left: 50%; top: 44%; translate: -50% -50%; display: grid; justify-items: center; gap: 10px; animation: hold 1.5s forwards; }
+.toss { position: fixed; z-index: 6; left: 50%; top: 44%; translate: -50% -50%; display: grid; justify-items: center; gap: 10px; animation: hold 1.5s forwards; } /* over a later splash / .cutin (5) */
 .toss .coin { width: 72px; height: 72px; display: grid; place-items: center; border-radius: 50%; color: #fff;
   background: radial-gradient(circle at 35% 30%, #fff1b0, var(--gold) 55%, #c98a00); box-shadow: 0 8px 20px rgba(0, 0, 0, .25), inset 0 0 0 4px rgba(255, 255, 255, .35);
   animation: flip .8s cubic-bezier(.3, .7, .4, 1); }
@@ -496,6 +496,7 @@ img[data-asset] { visibility: hidden; } /* still being decrypted (js/assets.js):
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
   .card.zoom { transform: none; }
+  .toss, .toss * { animation: none !important; } /* the near-zero 'hold' above would end it at opacity 0: show it still instead */
 }
 
 /* ---------- desktop: queried on the screen's own width, so mockup frames get the same layout ---------- */
@@ -1849,7 +1850,7 @@ body:has(#app[data-view="game"]) :is(.vol-btn, .vol-slider, .theme-btn) { displa
 /* "Deck complete!" */
 .pb-cele-wrap { position: fixed; inset: 0; z-index: 220; display: flex; justify-content: center; }
 .pb-dim { position: absolute; inset: 0; background: rgba(var(--veil-rgb), .5); backdrop-filter: blur(3px); animation: pb-fade .25s both; }
-.pb-cele-wrap .sheet.pb-cele { position: absolute; left: 0; right: 0; bottom: 0; width: min(100%, 480px); margin-inline: auto; max-height: 90%; padding-top: 10px; text-align: center; overflow-x: hidden; animation: pb-up .35s cubic-bezier(.2, .9, .3, 1.1) both; }
+.pb-cele-wrap .sheet.pb-cele { position: absolute; left: 0; right: 0; bottom: 0; width: min(100%, 480px); margin-inline: auto; max-height: 90%; padding-top: 10px; padding-bottom: calc(22px + env(safe-area-inset-bottom)); text-align: center; overflow-x: hidden; transform: none; /* a bottom sheet on PC too: drop the centred-dialog translate(-50%, 50%), which pushed half of it off-screen */ animation: pb-up .35s cubic-bezier(.2, .9, .3, 1.1) both; }
 .pb-burst { position: relative; display: grid; place-items: center; height: 172px; margin: 4px -16px 0; }
 .pb-burst::before { content: ''; position: absolute; inset: -40px 0 -10px; background: repeating-conic-gradient(from 0deg at 50% 50%, color-mix(in srgb, var(--gold) 34%, transparent) 0 9deg, transparent 9deg 22deg);
   -webkit-mask: radial-gradient(circle at 50% 50%, #000 0, #000 30%, transparent 64%); mask: radial-gradient(circle at 50% 50%, #000 0, #000 30%, transparent 64%); animation: pb-spin 24s linear infinite; }

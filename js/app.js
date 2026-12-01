@@ -208,7 +208,7 @@ function botMove() {
   let a = null;
   if (g.phase === 'defend' && g.turn === 0) {
     const mv = CARD[g.players[0].field[g.pending.i].id].moves[g.pending.m], pw = mv.power + statsOf(g, 0, g.players[0].field[g.pending.i]).bonus;
-    a = { type: 'defend', i: best(all.filter(i => canBlock(g, 1, i)), i => { const d = Math.max(0, pw - statsOf(g, 1, B.field[i]).def); return (d < B.field[i].hp ? 100 : 0) - d * 10 + B.field[i].hp; }) }; // shy Characters can't block (canBlock)
+    a = { type: 'defend', i: best(all.filter(i => canBlock(g, 1, i)), i => { const d = Math.max(0, pw - (noArmor(mv) ? 0 : statsOf(g, 1, B.field[i]).def)); return (d < B.field[i].hp ? 100 : 0) - d * 10 + B.field[i].hp; }) }; // shy Characters can't block (canBlock)
     if (typeof rkOrder === 'function') a.order = rkOrder(g, 1, a.i); // least-loss spill order (js/ranked.js)
   } else if (g.turn === 1 && g.phase === 'play') {
     const hc = B.hand.findIndex(id => CARD[id].type === 'character' && playCost(g, 1, CARD[id]) <= n), canPlay = hc >= 0 && B.field.length < fieldMax(g);
@@ -353,7 +353,7 @@ const NTH = n => ['1st', '2nd', '3rd', '4th', '5th'][n] || `${n + 1}th`;
 
 function defendSheet() {
   const g = game, af = g.players[g.turn].field[g.pending.i], ac = CARD[af.id], A = statsOf(g, g.turn, af), mine = g.players[me].field, pickI = ui.defPick, order = ui.defOrder || [];
-  const mv = ac.moves[g.pending.m], power = mv.power + A.bonus, dmg = f => Math.max(mv.shieldBreak ? CHIP_MIN : 0, power - statsOf(g, me, f).def), pick = mine[pickI];
+  const mv = ac.moves[g.pending.m], power = mv.power + A.bonus, dmg = f => Math.max(0, power - (noArmor(mv) ? 0 : statsOf(g, me, f).def)), pick = mine[pickI];
   const v = pick ? defView() : null, ordering = !!v?.multi, nth = NTH(order.length + 1); // the blocker is 1st
   const marks = i => { // badge + damage chip on each Character already placed in the order
     const k = ordering ? v.shown.findIndex(h => h.i === i) : -1, h = v?.shown[k];
@@ -442,10 +442,11 @@ function streakFx(from, to) {
   d.style.cssText = `left:${x1}px;top:${y1}px;width:${Math.hypot(x2 - x1, y2 - y1)}px;--a:${Math.atan2(y2 - y1, x2 - x1)}rad`;
   fxLayer.append(d); setTimeout(() => d.remove(), 600);
 }
-// A move's coin flip: a small coin spins mid-board, then shows Heads/Tails. Queued so multiple flips play in turn.
+// A move's coin flip: a small coin spins mid-board, then shows Heads/Tails. Queued so multiple flips play in turn;
+// each is gone before the next (same spot), and .toss draws over a later splash or Super cut-in so neither can hide it.
 const coinToss = heads => { bannerQ = bannerQ.then(async () => {
   const d = Object.assign(document.createElement('div'), { className: `toss ${heads ? 'heads' : 'tails'}`, innerHTML: `<div class="coin">${heads ? ICON.main : ICON.point}</div><b>${heads ? 'Heads!' : 'Tails'}</b>` });
-  fxLayer.append(d); await sleep(1100); setTimeout(() => d.remove(), 400);
+  fxLayer.append(d); await sleep(1500); d.remove();
 }); };
 function coinFlip(s) {
   const d = Object.assign(document.createElement('div'), { className: 'coinflip',
@@ -727,8 +728,8 @@ async function postAnimate(ev, prev, s) {
   }
   if (s.phase === 'over' && prev.phase !== 'over') flash($app.querySelector('.big'), 'enter', 1000);
   if (!steps.length || ui.view !== 'game' || s.phase === 'over') return;
-  // card effects play one after another, once a just-played card has landed and the turn banner / coin flip has had its moment
-  await Promise.race([bannerQ, sleep(1200)]);
+  // card effects play one after another, once a just-played card has landed and the turn banner has had its moment (coin flips: once they've all landed, as they decide the effects)
+  await (ev.some(e => e.k === 'coin') ? bannerQ : Promise.race([bannerQ, sleep(1200)]));
   if (ev.some(e => e.k === 'play' || e.k === 'cast')) await sleep(350);
   for (const st of steps) { if (game !== s) break; await causeStep(st, s, fx); }
 }
@@ -844,6 +845,8 @@ async function present(prev, s) {
     const fx = causeLander(ev);
     if (superCast(ev)) await superCutIn(superCast(ev), s);
     for (const P of fx.pend) flyDraw(P.now, P.pi === me);
+    for (const e of ev) if (e.k === 'coin') coinToss(e.heads); // flips show too, still (no spin), one after another
+    if (ev.some(e => e.k === 'coin')) await bannerQ;
     for (const st of causeSteps(ev)) await causeStep(st, s, fx);
     return;
   }

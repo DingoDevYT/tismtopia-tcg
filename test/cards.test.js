@@ -95,8 +95,9 @@ function audit() {
 
 function mechanics() {
   const x = { structuredClone };
-  vm.runInNewContext(src('const NO_DIRECT_UNTIL = 2, DIRECT_HALF = true;') + ';this.E = { CARDS, CARD, STARTERS, newGame, apply, maxHp, movePower, moveBlock, canBlock, statsOf, playCost };', x);
-  const { CARD, STARTERS, newGame, apply, maxHp, movePower, moveBlock, canBlock, statsOf, playCost } = x.E;
+  const part = f => read(f).split('// ---------------- browser only')[0]; // the bots too (js/ranked.js), for their damage estimates
+  vm.runInNewContext(src('const NO_DIRECT_UNTIL = 2, DIRECT_HALF = true;') + '\n;\n' + part('js/prebuilt.js') + '\n;\n' + part('js/ranked.js') + ';this.E = { CARDS, CARD, STARTERS, newGame, apply, maxHp, movePower, moveBlock, canBlock, statsOf, playCost, armorOf, rkBlock };', x);
+  const { CARD, STARTERS, newGame, apply, maxHp, movePower, moveBlock, canBlock, statsOf, playCost, armorOf, rkBlock } = x.E;
   // test-only cards: a plain hitter, a 0-armour wall, a 2-HP pawn
   CARD.t_hit = { id: 't_hit', type: 'character', name: 'Hit', def: 8, hp: 10, moves: [{ name: 'Hit', cost: 1, power: 3 }, { name: 'Big', cost: 1, power: 6 }] };
   CARD.t_wall = { id: 't_wall', type: 'character', name: 'Wall', def: 8, hp: 10, moves: [{ name: 'x', cost: 1, power: 1 }] };
@@ -208,10 +209,21 @@ function mechanics() {
   g = fresh(); g.players[0].field = [F('scrunge_noxx_darmen'), F('t_wall', 3)]; g = apply(g, 0, { type: 'attack', i: 0, m: 0 }); ok(g.players[0].field[1].hp === 5 && g.actions === 7, 'Noxx and D’Armen: Dad Hug costs 2 and heals the others 2');
   g = fresh(); g.players[0].field = [F('t_wall')]; g.players[1].field = [F('t_tank'), F('t_pawn')]; g = apply(apply(g, 0, { type: 'attack', i: 0, m: 0 }), 1, { type: 'defend', i: 0 });
   ok(g.players[1].field[0].hp === maxHp(CARD.t_tank) && g.players[1].field[1].hp === 2 && !g.roll.hit, 'power 1 into armour 1: fully blocked');
-  CARD.t_wall.moves[0].shieldBreak = true;
-  g = fresh(); g.players[0].field = [F('t_wall')]; g.players[1].field = [F('t_tank'), F('t_pawn')]; g = apply(apply(g, 0, { type: 'attack', i: 0, m: 0 }), 1, { type: 'defend', i: 0 });
-  delete CARD.t_wall.moves[0].shieldBreak;
-  ok(g.players[1].field[0].hp === maxHp(CARD.t_tank) - 1 && g.players[1].field[1].hp === 2 && !g.roll.hit, 'Shield Break: the blocker still takes 1, no effect, nothing spills');
+  // ---- Shield Break ignores armour (like pierce): full power on the blocker and on spill-over ----
+  CARD.t_fort = { id: 't_fort', type: 'character', name: 'Fort', def: 23, hp: 10, disadv: true, moves: [{ name: 'x', cost: 1, power: 1 }] };
+  ok(armorOf(fresh(), 1, F('t_fort')) === 5, 'test card Fort has armour 5');
+  CARD.t_hit.moves[1].shieldBreak = true;
+  g = fresh(); g.players[0].field = [F('t_hit')]; g.players[1].field = [F('t_fort'), F('t_pawn')]; g = hit(g, 0, 1);
+  ok(g.players[1].field[0].hp === maxHp(CARD.t_fort) - 6 && g.players[1].field.length === 2 && g.roll.hit && g.roll.dmg === 6 && g.roll.def === 0, 'Shield Break: power 6 into armour 5, the blocker takes 6');
+  g = fresh(); g.players[0].field = [F('t_hit')]; g.players[1].field = [F('t_pawn'), F('t_fort')]; g = hit(g, 0, 1);
+  ok(g.players[1].field.length === 1 && g.players[1].field[0].hp === maxHp(CARD.t_fort) - 4, 'Shield Break: spill-over ignores armour too (pawn 2, Fort 4)');
+  delete CARD.t_hit.moves[1].shieldBreak;
+  g = fresh(); g.players[0].field = [F('scrunge_maxi')]; g.players[1].field = [F('t_fort')]; g = hit(g, 0, 1);
+  ok(g.players[1].field[0].hp === maxHp(CARD.t_fort) - 4 && g.roll.dmg === 4, `Maxi Scrung Stare (power 4) into armour 5: 4 damage (took ${maxHp(CARD.t_fort) - g.players[1].field[0].hp})`);
+  // the bots' block choice (rkBlock) counts Shield Break as 0 armour: Fort no longer looks safe, the sturdier Wall blocks
+  g = fresh(); g.players[0].field = [F('scrunge_maxi')]; g.players[1].field = [F('t_wall', maxHp(CARD.t_wall) + 1), F('t_fort')]; g = apply(g, 0, { type: 'attack', i: 0, m: 1 });
+  const real = [0, 1].map(i => apply(g, 1, { type: 'defend', i }).roll.dmg);
+  ok(real.join() === '4,4' && rkBlock(g, 1) === 0, `bots' Shield Break estimate matches the engine (engine ${real}, bot blocks with ${rkBlock(g, 1)})`);
   g = fresh(); g.players[1].field = [F('scrunge_alek')]; g.players[0].hand = ['t_hit']; g = apply(g, 0, { type: 'play', i: 0 });
   ok(moveBlock(g, 0, g.players[0].field[0], 0) === 'Can attack next turn', 'Alek: new enemy Characters cannot attack that turn');
   g = fresh(); g.players[0].field = [F('t_hit')]; g.players[1].field = [F('jimmy_arhakoth', 2)];

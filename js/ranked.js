@@ -101,7 +101,7 @@ function rkVal(s, p) {
 const rkBlockers = (s, p) => s.players[p].field.map((_, i) => i).filter(i => canBlock(s, p, i));
 function rkBlock(s, p) {
   const af = s.players[1 - p].field[s.pending.i], mv = CARD[af.id].moves[s.pending.m], pw = mv.power + atkBonus(s, 1 - p), F = s.players[p].field;
-  return rkBest(rkBlockers(s, p), i => { const d = Math.max(mv.shieldBreak ? CHIP_MIN : 0, pw - armorOf(s, p, F[i])); return (d < F[i].hp ? 100 : 0) - d * 10 + F[i].hp; });
+  return rkBest(rkBlockers(s, p), i => { const d = Math.max(0, pw - (noArmor(mv) ? 0 : armorOf(s, p, F[i]))); return (d < F[i].hp ? 100 : 0) - d * 10 + F[i].hp; });
 }
 // Defender p's spill order once blocker b is picked: every order of its other Characters is played out on a copy (same coin each time)
 // and the one that leaves p's board best (least lost) wins; ties keep field order.
@@ -112,7 +112,7 @@ function rkOrder(s, p, b) {
   // skip playing them out (the same test as apply's spill loop: what gets through armour is no more than the blocker's HP).
   if (rest.length > 1) {
     const af = s.players[1 - p].field[s.pending.i], mv = CARD[af.id].moves[s.pending.m], bf = s.players[p].field[b];
-    if (bf && Math.max(mv.shieldBreak ? CHIP_MIN : 0, movePower(s, 1 - p, af, mv) - (mv.pierce ? 0 : armorOf(s, p, bf))) <= bf.hp) return rest.slice(0, 5);
+    if (bf && Math.max(0, movePower(s, 1 - p, af, mv) - (noArmor(mv) ? 0 : armorOf(s, p, bf))) <= bf.hp) return rest.slice(0, 5);
   }
   return rkBest(perms(rest.slice(0, 5)), o => { try { return rkVal(apply(s, p, { type: 'defend', i: b, order: o }, () => 0.5), p); } catch { return -Infinity; } });
 }
@@ -182,7 +182,7 @@ function rkPlat(g, p, timed) {
   const si = botSpell(g, p); if (si >= 0) return { type: 'play', i: si };
   // expected damage after the weakest blocker's armour (a blocker is picked by the defender, so assume their best armour)
   const arm = O.field.length ? Math.max(...O.field.map(f => armorOf(g, 1 - p, f))) : 0;
-  const dmg = a => { const mv = CARD[B.field[a.i].id].moves[a.m]; return Math.max(mv.shieldBreak ? CHIP_MIN : 0, mv.power + atkBonus(g, p) - arm); };
+  const dmg = a => { const mv = CARD[B.field[a.i].id].moves[a.m]; return Math.max(0, mv.power + atkBonus(g, p) - (noArmor(mv) ? 0 : arm)); };
   const atk = o.filter(a => k(a) === 'attack' && dmg(a) > 0);
   if (atk.length) return rkBest(atk, a => dmg(a) * 10 - moveCost(g, p, CARD[B.field[a.i].id].moves[a.m]));
   const cl = o.find(a => a.type === 'cleanse'); if (cl) return cl;
