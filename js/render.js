@@ -116,7 +116,7 @@ function renderCard(c, o = {}) {
     <div class="head"><span class="name" style="--nem:${nameEm(c.name)}">${c.name}</span>${c.type !== 'captain' ? `<span class="pc chip" title="Actions to play">${(c.cost ?? 1) ? `${ICON.action}<b>${c.cost ?? 1}</b>` : '<b class="free">FREE</b>'}</span>` : ''}<span class="type">${ICON[kind]}</span></div>
     <div class="art">${art}${/rare holo"/.test(fin) ? layers : ''}${chips}</div>
     ${body}
-    <div class="foot"><span>${c.artist ? `OC: ${c.artist}` : c.role || LABEL[kind]}</span><span>TISM ${c.no}</span></div>${/rare holo"/.test(fin) ? '' : layers}
+    <div class="foot"><span>${c.artist ? `OC: ${c.artist}` : c.role || LABEL[kind]}</span>${archChip(c)}</div>${/rare holo"/.test(fin) ? '' : layers}
   </div></div>`;
 }
 
@@ -163,6 +163,10 @@ function renderHand(ids, sel, p) {
     cls: 'mini' + finCls(p, id) + (i === sel ? ' sel' : ''), style: `--r:${(k * 3).toFixed(2)}deg;--y:${(k * k * 5).toFixed(1)}px`, attrs: pick('me', 'hand', i),
   }); }).join('')}</div>`;
 }
+
+// The footer's right side: the archetype chip (two names at most, then "+N"), or the card number for cards without one.
+const archChip = c => { const a = typeof archOf === 'function' ? archOf(c) : [];
+  return a.length ? `<span class="arch" title="${esc(a.join(', '))}">${esc(a.slice(0, 2).join(' · '))}${a.length > 2 ? ` +${a.length - 2}` : ''}</span>` : `<span>TISM ${c.no}</span>`; };
 
 // s = game state, me = my player index. o: { glow: [my field indexes], sel: hand index, superReady: show the SUPER button on your Captain }
 function renderBoard(s, me, o = {}) {

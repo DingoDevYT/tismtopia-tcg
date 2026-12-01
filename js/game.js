@@ -56,7 +56,7 @@ function modSum(s, pi, key) {
 const modOne = (s, pi, c, key) => (c.mod?.[key] && modOn(s, pi, c) ? c.mod[key] : 0);
 // mod.if: 'noGoof' = while you have 0 Creativity; any other word = while you have another Character of that group on the field.
 // mod.if 'alone' = while it's your only Character.
-const modOn = (s, pi, c) => { const w = c.mod.if, F = s.players[pi].field; return !w || (w === 'noGoof' ? !s.players[pi].goof : w === 'alone' ? F.length === 1 : F.some(f => CARD[f.id].group === w && f.id !== c.id)); };
+const modOn = (s, pi, c) => { const w = c.mod.if, F = s.players[pi].field; return !w || (w === 'noGoof' ? !s.players[pi].goof : w === 'alone' ? F.length === 1 : F.some(f => hasArch(CARD[f.id], w) && f.id !== c.id)); }; // any other word = an archetype (js/cards.js ARCHETYPES)
 // Power added to each attack of p's Characters (the same for all of them). allAtk: every Character on both sides.
 const atkBonus = (s, pi) => modSum(s, pi, 'atk') + modSum(s, pi, 'allAtk') + modSum(s, 1 - pi, 'allAtk');
 // A Character's live numbers: DEF with modifiers, and `bonus` power added to each of its attacks.
@@ -68,7 +68,7 @@ const noArmor = mv => !!(mv.pierce || mv.shieldBreak); // pierce / Shield Break:
 const LATE_BORE = 10;
 const movePower = (s, pi, f, mv) => mv.power + atkBonus(s, pi) + (mv.perAlly || 0) * Math.min(mv.allyMax ?? 99, s.players[pi].field.length - 1) + (mv.late && s.players[1 - pi].bore >= LATE_BORE ? mv.late : 0);
 const moveCost = (s, pi, mv) => mv.cost + (mv.ability ? 0 : modSum(s, 1 - pi, 'oppAttackCost'));
-const playCost = (s, pi, c) => Math.max(0, (c.cost ?? 1) + (c.type === 'evil' ? modSum(s, 1 - pi, 'oppEvilCost') : 0) + (c.group ? modSum(s, pi, 'cost:' + c.group) : 0)); // mod 'cost:<group>': that group costs you more/less
+const playCost = (s, pi, c) => Math.max(0, (c.cost ?? 1) + (c.type === 'evil' ? modSum(s, 1 - pi, 'oppEvilCost') : 0) + archOf(c).reduce((n, a) => n + modSum(s, pi, 'cost:' + a), 0)); // mod 'cost:<archetype>': that archetype costs you more/less
 // Played this turn and sick (or the opponent has mod.oppSick, e.g. Alek's House Rules): can't attack yet.
 const canAttack = (s, f, pi = s.turn) => !((CARD[f.id].sick || modSum(s, 1 - pi, 'oppSick') > 0) && f.t === s.turnNo);
 // A Character can't be played onto a full field. One function for apply and the bots' quick check (rkMaybe), so the rule lives in one place.
@@ -297,7 +297,7 @@ function apply(s0, p, a, rng = Math.random) {
       spend(moveCost(s, p, mv));
       trigger(p, 'onAttack', { self });
       const T = terrainFx(s, p); // a Terrain's onAttack, optionally only for one group (attackIf)
-      if (T?.onAttack && (!T.attackIf || c.group === T.attackIf)) runOps(p, T.onAttack, CARD[T.id], { self, src: { p, zone: 'terrain', i: 0, id: T.id }, when: 'attack' });
+      if (T?.onAttack && (!T.attackIf || hasArch(c, T.attackIf))) runOps(p, T.onAttack, CARD[T.id], { self, src: { p, zone: 'terrain', i: 0, id: T.id }, when: 'attack' });
       if (opp.field.length) { s.phase = 'defend'; s.pending = { i: a.i, m: a.m }; ev({ k: 'declare', p, i: a.i, move: mv.name, power: movePower(s, p, f, mv) }); say(`${c.name} uses ${mv.name}! ${opp.name} picks a blocker.`); }
       else {
         const power = guardBore(1 - p, directPower(movePower(s, p, f, mv)));

@@ -127,7 +127,7 @@ function terrainGood(g, p, c) {
   if (B.terrain === c.id) return false;
   if (O.terrain) { const n = rkTry(g, p, { type: 'play', i: B.hand.indexOf(c.id) }); return !!n && rkVal(n, p) >= rkVal(g, p); }
   if (c.mod?.allAtk) return B.field.length >= O.field.length && B.field.length > 0;
-  if (c.attackIf) return [...B.hand, ...B.deck, ...B.field.map(f => f.id)].filter(id => CARD[id]?.group === c.attackIf).length >= 3;
+  if (c.attackIf) return [...B.hand, ...B.deck, ...B.field.map(f => f.id)].filter(id => hasArch(CARD[id], c.attackIf)).length >= 3;
   return true;
 }
 // Which Item or Terrain p should play (a hand index, or -1): cards that would do nothing right now are skipped (removal with no

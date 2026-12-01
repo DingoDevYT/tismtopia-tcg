@@ -31,7 +31,7 @@ function play(d0, d1, t0, t1, w0, w1) {
 // { cmd: 'catalog' }: every card a deck can hold, the Captains, deck rules and the pre-built lists, for building and mutating decks.
 function catalog() {
   const E2 = E;
-  return { cards: E2.CARDS.filter(c => c.type !== 'captain').map(c => ({ id: c.id, name: c.name, type: c.type, main: !!c.main, cost: c.cost ?? 1, group: c.group || null })),
+  return { cards: E2.CARDS.filter(c => c.type !== 'captain').map(c => ({ id: c.id, name: c.name, type: c.type, main: !!c.main, cost: c.cost ?? 1, archetypes: c.archetypes || [] })),
     captains: E2.CAPTAINS.map(c => ({ id: c.id, name: c.name })), deckSize: E2.DECK_SIZE, maxCopies: E2.MAX_COPIES, weights: E2.RK_W_DEFAULT,
     prebuilt: [...PB_DECKS, ...E2.RK_NEW].map(d => ({ id: d.id, name: d.name, captain: d.captain, cards: d.cards })) };
 }

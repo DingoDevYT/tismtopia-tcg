@@ -151,6 +151,32 @@ CAPTAINS.forEach((c, i) => { c.no = letters(i); });
 CARDS.forEach((c, i) => { c.no = String(i + 1).padStart(3, '0'); });
 // Null prototype so ids like "__proto__" from a pasted code or the network look up as missing.
 const CARD = Object.assign(Object.create(null), Object.fromEntries([...CAPTAINS, ...CARDS].map(c => [c.id, c])));
+// Archetypes (the codev's name for card groups): which cards belong together. Shown as the chip in a card's footer, filterable in the
+// collection, and read by every "another Butter"-style effect (mod.if, Terrain attackIf, 'cost:<archetype>'). Base cards are listed by
+// id, community cards (js/community.js) by name. A card can be in several. Move a card by editing its list here.
+const ARCHETYPES = {
+  Butter: ['scrunge_custard', 'scrunge_whippie', 'scrunge_monterey', 'scrunge_snoob', 'scrunge_bobby'],
+  Bird: ['anonagon_jeremy', 'Jonathan', 'Duke Featherton', 'Empress Penguin'],
+  Dragon: ['jegg_poinsettia', 'jegg_sapphire', 'jegg_brulee', 'scrunge_wiffle_salamander'],
+  Enoch: ['jangle_enoch', 'jangle_enoch_son'],
+  Machine: ['jegg_u2', 'scrunge_robo_cat_girl', 'lord_osric_hayden'],
+  Cat: ['scrunge_robo_cat_girl', 'scrunge_june', 'scrunge_scugs'],
+  Beast: ['jangle_fenrik', 'jangle_water_dog', 'jegg_jenosu'],
+  Star: ['scrunge_nexus', 'scrunge_atlas', 'scrunge_wiffle_v3'],
+  Night: ['jangle_vesper', 'scrunge_dusk'],
+  Bug: ['scrunge_corin'],
+};
+const archOf = c => (c && (c.archetypes || (c.group ? [c.group] : []))) || []; // a card made later with only `group` (tests, tools) counts too
+const hasArch = (c, a) => archOf(c).includes(a);
+// c.archetypes from the lists above (a card's older `group` field counts too)
+function giveArchetypes(cards) {
+  for (const c of cards) {
+    const a = Object.keys(ARCHETYPES).filter(k => ARCHETYPES[k].includes(c.id) || ARCHETYPES[k].includes(c.name));
+    if (c.group && !a.includes(c.group)) a.unshift(c.group);
+    if (a.length) c.archetypes = a;
+  }
+}
+giveArchetypes(CARDS);
 // Replaced cards, old id -> new id. RULE: a card is never just removed. Whoever owned it keeps every copy and finish as the replacement,
 // and decks swap it in. Saves are migrated wherever they are read (packs.js, app.js, cloud.js cleanSave).
 const REPLACED = { scrunge_sage: 'scrunge_june', scrunge_moonchild: 'scrunge_dusk', scrunge_calytrix_and_noli_v2: 'scrunge_calytrix_and_noli',

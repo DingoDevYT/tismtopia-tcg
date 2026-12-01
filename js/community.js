@@ -49,6 +49,7 @@ function cmRegister(rows, cards, byId) {
     // straight apostrophes become ’ so names like "Duke's" read the same in renderCard and in the esc()aped spots (viewer, toasts, log)
     const c = Object.assign(cfSafe(JSON.parse(JSON.stringify(card).replace(/'/g, '’'))), { id, no: String(++no).padStart(3, '0'), rarity: cmRarity(card), community: true, artPath: r.image_path,
       pack: typeof r.pack === 'string' ? r.pack : null }); // old cached rows have no pack: null
+    if (typeof giveArchetypes === 'function') giveArchetypes([c]); // community cards join archetypes by name (ARCHETYPES in js/cards.js)
     names.add(card.name.toLowerCase()); cards.push(c); byId[id] = c; out.push(c);
   }
   return out;
