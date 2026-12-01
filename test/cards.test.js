@@ -159,6 +159,9 @@ function mechanics() {
   g = startOf1('terrain_server_room', 'terrain_casino_floor'); ok(g.actions === 2 && g.players[1].hand.length === 3, 'Server Room clash: no extra Action, draws a card instead');
   g = startOf1('terrain_night_market', 'terrain_rust_yard'); ok(g.players[1].bore === 6, 'Rust Yard clash: opponent +1 Boredom at the start of their turn (and Night Market stops healing)');
   g = startOf1('terrain_group_chat', 'terrain_casino_floor'); ok(g.players[1].hand.length === 3 && g.players[0].hand.length === 1, 'The Group Chat clash: both players draw');
+  g = fresh(); g.players[0].field = [F('scrunge_custard'), F('scrunge_snoob')]; ok(statsOf(g, 0, g.players[0].field[0]).bonus === 1, 'Custard: Snoob counts as another Butter');
+  g.players[0].field = [F('scrunge_custard'), F('scrunge_bobby')]; ok(statsOf(g, 0, g.players[0].field[0]).bonus === 1, 'Custard: Bobby counts as another Butter');
+  g.players[0].field = [F('scrunge_custard'), F('jangle_grim')]; ok(statsOf(g, 0, g.players[0].field[0]).bonus === 0, 'Custard: a non-Butter does not count');
   g = play1('item_spring_cleaning', [], [{ id: 'item_butter', turns: 2 }, { id: 'item_bee_swarm', turns: 3 }]); ok(g.players[1].effects.map(e => e.id).join() === 'item_butter' && g.players[0].hand.length === 1, 'Spring Cleaning: newest Item gone, draw 1');
   g = fresh(); g.players[1].hand = ['t_wall']; g.players[1].deck = Array(8).fill('t_wall'); g = apply(g, 0, { type: 'end' });
   ok(g.players[1].hand.length === 2, 'a card in hand: the usual 1 draw');
