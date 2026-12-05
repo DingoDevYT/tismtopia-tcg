@@ -503,6 +503,9 @@ function disintegrate(el) {
   setTimeout(() => wrap.remove(), 1900);
 }
 
+// The attack animations (js/attackfx.js): one per kind of move, picked from the move's name, mechanics and archetype. Reduced motion keeps the plain ones.
+const animsOn = () => typeof AttackFX !== 'undefined' && !calm;
+const moveOf = (el, name) => CARD[el?.dataset.id]?.moves?.find(m => m.name === name);
 async function attackAnim(e, ev) {
   const atkEl = fieldEl(e.p, e.i);
   if (!atkEl) return;
@@ -512,6 +515,26 @@ async function attackAnim(e, ev) {
   }
   const defEl = fieldEl(e.target.p, e.target.i), r = e.roll, hits = r.hits || [], absorbed = Math.min(r.atk, r.def), tp = e.target.p;
   if (!defEl) return;
+  if (animsOn()) { // the move's own animation shows the hit and its damage; the armour, spill-over and extra damage show as below
+    const mv = moveOf(atkEl, e.move) || { name: e.move, power: r.atk }, splash = r.hit && JSON.stringify(mv.onHit || []).includes('"splash"');
+    const sides = splash ? [...$app.querySelectorAll(`.card[data-who="${whoOf(tp)}"][data-zone="field"]`)].filter(el => el !== defEl) : [];
+    const run = AttackFX.play(r.hit ? AttackFX.pick(CARD[atkEl.dataset.id] || {}, mv) : 'blocked', { A: atkEl, D: defEl, sides }, { dmg: hits[0]?.taken ?? (r.hit ? r.dmg : 0), camEl: $app.querySelector('.board') });
+    if (run) {
+      const shield = overlayOn(defEl, `<div class="shield">${ICON.def}<b>${r.def}</b></div>`, 'shield-on');
+      floatText(atkEl, `${e.move} ${r.atk}`, 'atk', 0, ICON.atk);
+      await run.impact;
+      shield.classList.add(r.hit ? 'shatter' : 'block'); setTimeout(() => shield.remove(), 450);
+      if (!r.hit && typeof sfx === 'function') sfx('colorlessAttackSmall');
+      if (absorbed) floatText(defEl, `${absorbed} blocked`, 'blocked', 0, ICON.def);
+      spillFx(r, hits, tp, defEl, ev);
+      await run.ready;
+      const isMain = x => x.p === tp && x.i === e.target.i, ko = ev.some(x => x.k === 'hit' && x.ko && isMain(x));
+      ev.filter(x => x.k === 'hit' && x.ko && !isMain(x)).forEach(k => disintegrate(fieldEl(k.p, k.i)));
+      if (ko) await AttackFX.play('kofin', { A: atkEl, D: defEl }, { camEl: $app.querySelector('.board') })?.ready;
+      if (r.hit) for (const [k, n] of AttackFX.after(mv)) if (!(ko && k === 'drain')) await AttackFX.play(k, { A: atkEl, D: k === 'boredom' ? hudEl(tp) : defEl }, { n, speed: 1.25 })?.ready;
+      return;
+    }
+  }
   // The sequence: shield shows the blocker's armour, attacker lunges, impact on the blocker, then spill streaks onward (all within ~1.2s).
   const shield = overlayOn(defEl, `<div class="shield">${ICON.def}<b>${r.def}</b></div>`, 'shield-on');
   await sleep(240);
@@ -521,6 +544,12 @@ async function attackAnim(e, ev) {
   else { shield.classList.add('block'); flash(defEl, hits[0]?.taken ? 'hurt' : 'bump', 500); floatText(defEl, hits[0]?.taken ? `Blocked · −${hits[0].taken}` : 'Blocked!', 'blocked', 30, ICON.block); if (typeof sfx === 'function') sfx('colorlessAttackSmall'); }
   if (absorbed) floatText(defEl, `${absorbed} blocked`, 'blocked', 0, ICON.def);
   setTimeout(() => shield.remove(), 450);
+  const t = spillFx(r, hits, tp, defEl, ev);
+  await sleep(Math.min(800, Math.max(380, t + 240)));
+  ev.filter(x => x.k === 'hit' && x.ko).forEach(k => disintegrate(fieldEl(k.p, k.i))); // the dust plays on while the new board shows
+}
+// After the impact: spill-over streaks to the next Characters and on to the Boredom meter, then a card's own extra damage. Returns when the last starts (ms).
+function spillFx(r, hits, tp, defEl, ev) {
   let t = 0, from = defEl;
   const at = (fn) => { t += 140; setTimeout(fn, t); };
   for (const h of hits.slice(1)) { // overkill: a streak to the next Character, then its own hit or block
@@ -536,20 +565,21 @@ async function attackAnim(e, ev) {
   const extra = new Map(); // extra damage from the card's own effect (e.g. "2 more damage to the blocker")
   ev.filter(x => x.k === 'hit' && x.extra).forEach(x => extra.set(`${x.p}:${x.i}`, [x, (extra.get(`${x.p}:${x.i}`)?.[1] || 0) + 1]));
   for (const [x, n] of extra.values()) at(() => { const el = fieldEl(x.p, x.i); flash(el, 'hurt', 600); floatText(el, `−${n}`, 'dmg', 0, ICON.hp); });
-  await sleep(Math.min(800, Math.max(380, t + 240)));
-  ev.filter(x => x.k === 'hit' && x.ko).forEach(k => disintegrate(fieldEl(k.p, k.i))); // the dust plays on while the new board shows
+  return t;
 }
 
 async function preAnimate(ev) {
   $app.querySelectorAll('.dim, .sheet, .toast.wait').forEach(el => el.remove()); // e.g. the defend picker
   const atk = ev.find(e => e.k === 'attack');
   if (atk) return attackAnim(atk, ev);
+  const ab = ev.find(e => e.k === 'move' && e.i != null); // an ability that gives Boredom, takes Creativity or heals: its effect animation first
+  if (ab && animsOn()) { const el = fieldEl(ab.p, ab.i); for (const [k, n] of AttackFX.after(moveOf(el, ab.name) || {})) await AttackFX.play(k, { A: el, D: hudEl(k === 'heal' ? ab.p : 1 - ab.p) }, { n, speed: 1.2 })?.ready; }
   const hits = ev.filter(e => e.k === 'hit'); // manual HP changes
   for (const e of hits) {
     const el = fieldEl(e.p, e.i);
     if (e.ko) disintegrate(el); else { flash(el, 'hurt', 600); floatText(el, '−1', 'dmg', 0, ICON.hp); }
   }
-  await sleep(450);
+  if (hits.length) await sleep(450);
 }
 
 // Full-screen Super cut-in (either side): the screen dims, a band with the Captain's art slashes across with the Super's name, then fades.
@@ -570,6 +600,18 @@ function superCutIn(e, s) {
   });
 }
 const superCast = ev => ev.find(e => e.k === 'cast' && CARD[e.id]?.type === 'captain');
+// The animated Super cut-in: the Captain's banner with the Super's name, then it goes off on whoever it hits. Tap skips; the plain cut-in if it can't play.
+function superFx(e, s, ev) {
+  const c = CARD[e.id], info = superInfo(c), mine = e.p === me, target = ev.some(x => x.k === 'meter' && x.p !== e.p) ? 1 - e.p : e.p;
+  const run = AttackFX.play('super', { D: hudEl(target) }, { name: info.name, sub: mine ? `${c.name}'s Super` : `${s.players[e.p].name}: ${c.name}'s Super`, img: hudEl(e.p)?.querySelector('.cap .art img'), tags: [], camEl: $app.querySelector('.board') });
+  if (!run) return superCutIn(e, s);
+  if (typeof sfx === 'function') sfx('packopen_11_rarereveal');
+  const skip = Object.assign(document.createElement('div'), { className: 'afx-skip' });
+  skip.style.cssText = 'position:fixed;inset:0;pointer-events:auto;cursor:pointer'; skip.setAttribute('role', 'status'); skip.setAttribute('aria-label', `${c.name}'s Super: ${info.name}`);
+  skip.addEventListener('pointerdown', x => { x.preventDefault(); run.stop(); });
+  fxLayer.append(skip);
+  return run.ready.then(() => skip.remove());
+}
 
 // ---------------- draws and cause -> effect ----------------
 const fxCtr = el => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
@@ -685,7 +727,7 @@ function causeLander(ev) {
 async function postAnimate(ev, prev, s) {
   const fx = causeLander(ev), steps = causeSteps(ev); // set the board back to before the card effects, before anything shows
   const sup = superCast(ev);
-  if (sup) await superCutIn(sup, s); // the effect lands on the meters once the cut-in is gone
+  if (sup) await (animsOn() ? superFx(sup, s, ev) : superCutIn(sup, s)); // the effect lands on the meters once the cut-in is gone
   const nudges = new Map(), stack = el => { const n = nudges.get(el) || 0; nudges.set(el, n + 24); return n; }; // labels on one element stack upwards
   const pips = $app.querySelector('.mid .pips');
   for (const P of fx.pend) if (P.now.length) { // plain draws (start of turn, the Draw button): straight away, then one "+N cards" label
@@ -837,7 +879,7 @@ function setGame(s) {
 async function present(prev, s) {
   const ev = prev && s.seq > prev.seq ? s.events || [] : [];
   if (!prev) ui.zoom = ui.sheet = null; // a fresh deal
-  if (!calm && ui.view === 'game' && game && ev.some(e => e.k === 'attack' || e.k === 'hit')) await preAnimate(ev);
+  if (!calm && ui.view === 'game' && game && ev.some(e => e.k === 'attack' || e.k === 'hit' || (e.k === 'move' && e.i != null))) await preAnimate(ev);
   game = s; ui.view = 'game'; ui.code = ''; ui.status = ''; ui.defPick = null; ui.defOrder = []; ui.atk = null;
   toast(s.log[s.log.length - 1]);
   if (calm) { // reduced motion: the plain Super name fade, drawn cards fade in, card effects show their glow and tag without flights
