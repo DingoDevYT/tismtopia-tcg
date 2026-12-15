@@ -462,15 +462,6 @@ function overlayOn(el, html, cls) {
   return o;
 }
 
-// Spin a die through random faces, settling on each roll in turn (two rolls when the defender forces a reroll).
-async function spin(die, rolls) {
-  for (const n of rolls) {
-    die.classList.add('rolling');
-    for (let k = 0; k < 9; k++) { die.textContent = 1 + Math.floor(Math.random() * 20); await sleep(55); }
-    die.textContent = n; die.classList.remove('rolling'); flash(die, 'land', 450);
-    await sleep(rolls.length > 1 ? 380 : 120);
-  }
-}
 
 // The attacker leaps at a target element and back; resolves at the moment of impact.
 function jump(el, target) {
