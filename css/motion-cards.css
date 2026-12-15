@@ -12,7 +12,7 @@
 .mc-gone { opacity: 0 !important; }
 
 /* ---------- grid cards: tilt (js/app.js), a lift, a light that follows the pointer and a shadow that falls away from it ---------- */
-:is(.pb-grid .cell, .captain-slot, .pb-head-top, .pb-burst) > .card { transform: perspective(700px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); }
+:is(.pb-grid .cell, .captain-slot, .pb-head-top, .pb-burst) > .card.held { transform: perspective(700px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); } /* 3D only while tilted */
 :is(.coll-grid > .coll-cell, .pile, .pb-grid .cell, .captain-slot, .pb-head-top) > .card:not(.behind) {
   transition: transform .6s cubic-bezier(.2, 1.4, .4, 1), scale .45s cubic-bezier(.2, .9, .3, 1.15); }
 :is(.coll-grid > .coll-cell, .pile, .pb-grid .cell, .captain-slot, .pb-head-top) > .card.held:not(.behind) { transition: transform .12s ease-out, scale .3s cubic-bezier(.2, .9, .3, 1.2); }

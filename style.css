@@ -1,5 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&family=Yellowtail&display=swap');
-
 :root {
   --bg: #e8ecf2;
   --surface: #eef1f6;
@@ -893,7 +891,7 @@ img { -webkit-user-drag: none; }
 .pre-caps { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px; }
 .pre-cap { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px; border: 2px solid transparent; border-radius: 14px; background: none; cursor: pointer; font: inherit; color: inherit; } .pre-cap.on { border-color: var(--accent, #e5505a); background: rgba(229, 80, 90, .08); } .pre-cap small { font-size: 12px; text-align: center; }
 /* Collection cards tilt toward the pointer with the holo shine. */
-.coll-cell .card { transform: perspective(700px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .15s ease-out; }
+.coll-cell .card { transition: transform .15s ease-out; } .coll-cell .card.held { transform: perspective(700px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); } /* 3D only while tilted: a resting grid isn't one GPU layer per card */
 .coll-cell .card:not(.held) { --rx: 0deg; --ry: 0deg; }
 #fx { z-index: 300; } /* effects (disintegrate, floating text) draw over the card viewer and popups */
 /* Deck builder piles: copies peek out behind the best one. */
@@ -901,7 +899,7 @@ img { -webkit-user-drag: none; }
 .pile .card.behind { position: absolute; inset: 0; z-index: calc(4 - var(--k)); transform: translate(calc(var(--k) * 4px), calc(var(--k) * -4px)); filter: brightness(calc(1 - var(--k) * .1)); pointer-events: none; }
 .pile { width: calc(100% - var(--n) * 4px); box-sizing: border-box; } .pile .card { width: 100%; }
 .cell .count { z-index: 10; }
-.pile > .card:not(.behind) { transform: perspective(700px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .15s ease-out; }
+.pile > .card:not(.behind) { transition: transform .15s ease-out; } .pile > .card.held:not(.behind) { transform: perspective(700px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); }
 /* Match reward on the victory screen. */
 .reward { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 14px auto 0; padding: 14px 26px; border-radius: 20px; font-size: 34px; font-weight: 900; color: #e07a10; animation: reward-in .5s cubic-bezier(.2, 1.4, .4, 1); }
 .reward .coin { width: 42px; height: 42px; } .reward small { font-size: 16px; color: var(--ink); opacity: .7; }
@@ -2066,3 +2064,10 @@ body:has(#app[data-view="game"]) :is(.vol-btn, .vol-slider, .theme-btn) { displa
   .pips { gap: 4px; flex-wrap: wrap; max-width: 76px; } .pips i { width: 20px; height: 20px; }
   .btn.end { padding-inline: 14px; }
 }
+
+/* meter shimmer on the compositor: the gradient slides as a transformed layer instead of repainting background-position every frame */
+.meter .mbar i { animation: none; background-size: 0 0; overflow: hidden; }
+.meter .mbar i::before { content: ''; position: absolute; top: 0; bottom: 0; left: -200%; width: 400%; background-image: inherit; background-size: 50% 100%; border-radius: inherit; animation: flowX 3s linear infinite; }
+@keyframes flowX { to { transform: translateX(50%); } }
+/* nothing loops behind the title screen or under an open sheet or card viewer */
+body:has(> .title-screen:not(.gone)) .fan .card, #app:has(> .dim, > .viewer) :is(.fan .card, .meter .mbar i::before) { animation-play-state: paused; }
