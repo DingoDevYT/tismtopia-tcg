@@ -47,12 +47,14 @@
   };
   const keyOf = el => el.dataset.id || el.querySelector('.card[data-id]')?.dataset.id || '';
   const sigs = {};
+  let lastColl = '', lastQ = '';
   function snapGrid(g) {
     const m = new Map();
     for (const el of $app.querySelectorAll(g.items)) { const r = el.getBoundingClientRect(), k = keyOf(el); if (k && !m.has(k) && onScreen(r)) m.set(k, r); }
     return m;
   }
-  function playGrid(g, before) {
+  // typing in the collection search: quick fades and glides only, no wave on every key
+  function playGrid(g, before, quick) {
     const els = [...$app.querySelectorAll(g.items)], rs = els.map(el => el.getBoundingClientRect()), enter = [], moves = [], seen = new Set();
     els.forEach((el, i) => {
       const r = rs[i], k = keyOf(el); if (!onScreen(r)) return;
@@ -60,7 +62,8 @@
       if (o) { const dx = o.left - r.left, dy = o.top - r.top; if (Math.abs(dx) + Math.abs(dy) > 1) moves.push([el, dx, dy]); } else enter.push([el, r]);
     });
     if (calm) { enter.forEach(([el]) => el.animate({ opacity: [0, 1] }, { duration: 200, easing: 'ease-out' })); return; }
-    for (const [el, dx, dy] of moves) el.animate({ transform: [`translate(${dx}px, ${dy}px)`, 'translate(0, 0)'] }, { duration: 520, easing: 'cubic-bezier(.25, .85, .25, 1)' });
+    for (const [el, dx, dy] of moves) el.animate({ transform: [`translate(${dx}px, ${dy}px)`, 'translate(0, 0)'] }, { duration: quick ? 300 : 520, easing: 'cubic-bezier(.25, .85, .25, 1)' });
+    if (quick) { enter.forEach(([el]) => el.animate({ opacity: [0, 1], transform: ['scale(.96)', 'scale(1)'] }, { duration: 240, easing: 'ease-out' })); return; }
     if (!enter.length) return;
     // a diagonal wave from the top left of what's on screen; it waits a beat when other cards are still moving out of the way
     const top = Math.min(...enter.map(([, r]) => r.top)), left = Math.min(...enter.map(([, r]) => r.left)), h = enter[0][1].height + 12, w = enter[0][1].width + 12, lag = moves.length ? 110 : 0;
@@ -286,8 +289,9 @@
     if (calm) return;
     const burst = document.createElement('div'); burst.className = 'mc-burst'; Object.assign(burst.style, { left: `${x}px`, top: `${y}px` });
     const cols = ['#ffcd75', '#8ee3ae', '#74ccf7', '#ff8fb4', '#ad98f5', '#f2b51e'];
-    burst.innerHTML = Array.from({ length: 16 }, (_, i) => `<i style="--a:${(i * 360 / 16 + (i % 2) * 9).toFixed(0)}deg;--d:${44 + (i * 37) % 40}px;--c:${cols[i % 6]};--s:${(.6 + (i * 13 % 7) / 10).toFixed(2)};animation-delay:${(i % 3) * 30}ms"></i>`).join('');
-    layer.append(burst); setTimeout(() => burst.remove(), 1100);
+    burst.innerHTML = Array.from({ length: 18 }, (_, i) => `<i style="--a:${(i * 20 + (i % 2) * 9).toFixed(0)}deg;--d:${54 + (i * 37) % 56}px;--c:${cols[i % 6]};--s:${(.6 + (i * 13 % 7) / 10).toFixed(2)};animation-delay:${(i % 3) * 35}ms"></i>`).join('');
+    const ring = Object.assign(document.createElement('i'), { className: 'mc-ring big' }); Object.assign(ring.style, { left: `${x}px`, top: `${y}px` });
+    layer.append(burst, ring); setTimeout(() => { burst.remove(); ring.remove(); }, 1200);
     const done = e.bar.querySelector('[data-act="go"][data-to="deck"], [data-act="go"][data-to="decks"]'); done?.classList.add('mc-ready');
   }
 
@@ -327,13 +331,16 @@
   render = function () {
     const v0 = $app.dataset.view, v1 = ui.view, same = v0 === v1 && VIEWS.includes(v1), g = GRIDS[v1];
     const sig = g ? g.sig() : '', gridBefore = same && g && sig !== sigs[v1] ? snapGrid(g) : null;
+    const typed = v1 === 'collection' && ui.coll && JSON.stringify({ ...ui.coll, q: '' }) === lastColl && ui.coll.q !== lastQ;
     const chipsBefore = same && v1 === 'collection' ? snapChips() : null;
     const row = $app.querySelector('.viewer-card.copies'), rowLeft = row?.scrollLeft;
     renderNoMotion();
     if (g) sigs[v1] = sig;
+    if (v1 === 'collection' && ui.coll) { lastColl = JSON.stringify({ ...ui.coll, q: '' }); lastQ = ui.coll.q; }
     celeExtras();
     if (!VIEWS.includes(v1)) { wasV = wasZ = false; vKey = ''; src = favTap = chipTap = null; disp = null; return; }
-    if (gridBefore) playGrid(g, gridBefore);
+    if (gridBefore) playGrid(g, gridBefore, typed);
+    if (gridBefore && v1 === 'deck') glint($app.querySelector('.captain-slot > .card'), 200); // another deck: its Captain catches the light
     if (chipsBefore) playChips(chipsBefore);
     if (favTap) { popFav(favTap); favTap = null; }
     if (closing) (vDest() || zDest())?.closest('.viewer, .dim')?.classList.add('mc-gone');

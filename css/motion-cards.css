@@ -89,9 +89,11 @@
 .app[data-view="build"] .bar.mc-full > b { color: var(--good); }
 .mc-ring { position: fixed; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; box-shadow: 0 0 0 2px var(--accent-fill), 0 0 12px color-mix(in srgb, var(--accent-fill) 50%, transparent); animation: mc-ring .55s ease-out forwards; }
 @keyframes mc-ring { from { transform: scale(.35); opacity: .9; } to { transform: scale(1.6); opacity: 0; } }
+.mc-ring.big { width: 56px; height: 56px; margin: -28px 0 0 -28px; box-shadow: 0 0 0 3px var(--good), 0 0 18px color-mix(in srgb, var(--good) 60%, transparent); animation: mc-ring .8s .05s cubic-bezier(.2, .7, .3, 1) both; }
 /* 40/40 */
 .mc-burst { position: fixed; width: 0; height: 0; }
-.mc-burst i { position: absolute; left: -4px; top: -4px; width: 8px; height: 8px; border-radius: 2px; background: var(--c); rotate: var(--a); animation: mc-spark .85s cubic-bezier(.15, .75, .3, 1) both; }
+.mc-burst i { position: absolute; left: -5px; top: -5px; width: 10px; height: 10px; border-radius: 2px; background: var(--c); box-shadow: 0 0 8px var(--c); rotate: var(--a); animation: mc-spark .9s cubic-bezier(.15, .75, .3, 1) both; }
+.mc-burst i:nth-child(3n) { border-radius: 50%; width: 7px; height: 7px; left: -3.5px; top: -3.5px; }
 @keyframes mc-spark { from { transform: translateX(6px) scale(var(--s)) rotate(45deg); opacity: 1; } 70% { opacity: 1; } to { transform: translateX(var(--d)) scale(0) rotate(225deg); opacity: 0; } }
 .mc-done { position: fixed; translate: -50% 0; white-space: nowrap; font-family: Yellowtail, cursive; font-size: 38px; line-height: 1.2; color: var(--accent); text-shadow: 0 2px 0 var(--paper), 0 0 16px var(--paper);
   animation: mc-done 1.9s cubic-bezier(.2, .9, .3, 1) forwards; }
