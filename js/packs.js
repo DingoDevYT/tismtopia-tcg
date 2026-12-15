@@ -229,7 +229,8 @@ Object.assign(ACTS, {
   'coll-set'(d) { ui.coll[d.k] = d.v; },
   fav(d) { favs.has(d.id) ? favs.delete(d.id) : favs.add(d.id); store.set('favs', [...favs]); },
 });
-document.addEventListener('input', e => { if (e.target.id === 'coll-search') { ui.coll.q = e.target.value; const at = e.target.selectionStart; render(); const el = document.getElementById('coll-search'); el?.setSelectionRange(at, at); } });
+let collT = 0; // search redraws once typing pauses, not on every key (each redraw rebuilds the whole grid)
+document.addEventListener('input', e => { if (e.target.id === 'coll-search') { ui.coll.q = e.target.value; clearTimeout(collT); collT = setTimeout(() => { const cur = document.getElementById('coll-search'), at = cur?.selectionStart, had = document.activeElement === cur; render(); const el = document.getElementById('coll-search'); if (had) { el?.focus(); el?.setSelectionRange(at, at); } }, 140); } });
 
 // ---------------- card viewer: full screen, finger-tilt 3D, switch between the finishes you own ----------------
 function viewer() {

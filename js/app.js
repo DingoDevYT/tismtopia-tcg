@@ -924,6 +924,11 @@ const ACTS = {
     if (Number(d.d) > 0 && count(dk) >= DECK_SIZE) return toast(`Decks are ${DECK_SIZE} cards.`);
     if (n <= 0) delete dk.cards[d.id]; else dk.cards[d.id] = n;
     saveDecks();
+    // Add Cards: update this card's count and the deck bar in place (a full rebuild redraws ~100 cards per tap)
+    const s = ui.view === 'build' && [...$app.querySelectorAll('[data-act="step"]')].find(x => x.dataset.id === d.id)?.parentElement.querySelector('span'); if (!s) return;
+    const total = count(dk), b = $app.querySelector('.bar > b'), bar = $app.querySelector('.bar .progress > i');
+    s.textContent = `${dk.cards[d.id] || 0}/${Math.min(c.main ? 1 : MAX_COPIES, own(d.id))}`; if (b) b.textContent = `${total}/${DECK_SIZE}`; if (bar) bar.style.width = `${Math.min(100, (total / DECK_SIZE) * 100)}%`;
+    return false;
   },
   captain(d) { deck().captain = d.id; saveDecks(); ui.sheet = null; },
   'rename-deck'() { const n = prompt('Deck name', deck().name)?.trim(); if (n) { deck().name = n.slice(0, 30); saveDecks(); } },
