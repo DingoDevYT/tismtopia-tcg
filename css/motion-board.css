@@ -1,0 +1,212 @@
+/* ===== Battle board motion (js/motion-board.js): backdrop, landings, hand and field life, HP and meters, turn banner, ending.
+   Motion is transform/opacity; loops pause while an attack plays (html.mb-busy). Reduced motion: fades only, no loops. ===== */
+
+/* ---------- the backdrop canvas sits under everything on the board ---------- */
+.board { isolation: isolate; }
+.mb-bg { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; }
+
+/* ---------- a Character lands: from your hand it arcs up, hangs a beat over its slot and drops; the opponent's drop in from above.
+   The canvas under the board draws the shadow, flash, rings and dust at the impact (55-60% in). ---------- */
+.board .field .card.slam { z-index: 30; animation: mbSlam .62s both; }
+.board .field .card.slam.mb-fly { animation: mbFly .68s both; }
+@keyframes mbSlam {
+  0%   { opacity: 0; transform: translateY(-46px) scale(1.3) rotate(-4deg); animation-timing-function: cubic-bezier(.45, 0, .9, .4); }
+  12%  { opacity: 1; }
+  55%  { transform: translateY(3px) scale(1.025, .955); animation-timing-function: cubic-bezier(.2, .7, .3, 1); }
+  74%  { transform: translateY(-3px) scale(.995, 1.012); animation-timing-function: cubic-bezier(.4, 0, .4, 1); }
+  100% { transform: none; }
+}
+@keyframes mbFly {
+  0%   { transform: translate(var(--mbfx, 0), var(--mbfy, 0)) scale(var(--mbfs, 1)); animation-timing-function: cubic-bezier(.25, .1, .25, 1); }
+  38%  { transform: translateY(-40px) scale(1.24) rotate(-2.5deg); animation-timing-function: cubic-bezier(.5, 0, .9, .45); }
+  60%  { transform: translateY(3px) scale(1.025, .955); animation-timing-function: cubic-bezier(.2, .7, .3, 1); }
+  78%  { transform: translateY(-3px) scale(.995, 1.012); animation-timing-function: cubic-bezier(.4, 0, .4, 1); }
+  100% { transform: none; }
+}
+
+/* ---------- your hand: cards you can afford breathe a soft glow; on a mouse, cards lift with a spring and throw a deeper shadow ---------- */
+.board > .hand > .card::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: 5.5cqw; pointer-events: none; opacity: 0;
+  box-shadow: 0 22px 26px -8px rgba(14, 18, 38, .55); transition: opacity .3s; }
+.board > .hand > .card.mb-play::after { content: ''; position: absolute; inset: -2px; z-index: -1; border-radius: 6cqw; pointer-events: none;
+  box-shadow: 0 0 0 1.5px rgba(63, 203, 226, .8), 0 0 14px 3px rgba(63, 203, 226, .55); opacity: .4;
+  animation: mbBreathe 2.8s ease-in-out calc(var(--mbi, 0) * -.23s) infinite; }
+.board > .hand > .card:is(.drawing, .pend)::after { display: none; }
+@keyframes mbBreathe { 0%, 100% { opacity: .3; } 50% { opacity: .9; } }
+@media (hover: hover) {
+  .board > .hand > .card { transition: transform .15s, translate .38s cubic-bezier(.2, 1.35, .35, 1), scale .38s cubic-bezier(.2, 1.35, .35, 1); }
+  .board > .hand > .card:hover { translate: 0 -24px; scale: 1.09; }
+  .board > .hand > .card:hover::before { opacity: 1; }
+  .board > .hand > .card.mb-play:hover::after { opacity: 1; animation-play-state: paused; }
+}
+
+/* ---------- your Characters that can still move: the static cyan ring (style.css) plus a slow halo and a soft ping, staggered ---------- */
+.board .field .card.glow .frame { animation: none; }
+.board .field .card.glow::before, .board .field .card.glow::after { content: ''; position: absolute; z-index: -1; border-radius: 7cqw; pointer-events: none; }
+.board .field .card.glow::before { inset: -3px; box-shadow: 0 0 24px 6px var(--glow); opacity: .25; animation: mbBreathe 2.6s ease-in-out infinite; }
+.board .field .card.glow::after { inset: -3px; border: 2px solid var(--glow); opacity: 0; animation: mbPing 2.6s cubic-bezier(.2, .6, .3, 1) infinite; }
+.board .field .card.glow:nth-child(2)::before, .board .field .card.glow:nth-child(2)::after { animation-delay: -.85s; }
+.board .field .card.glow:nth-child(3)::before, .board .field .card.glow:nth-child(3)::after { animation-delay: -1.7s; }
+.board .field .card.glow:nth-child(4)::before, .board .field .card.glow:nth-child(4)::after { animation-delay: -.4s; }
+@keyframes mbPing { 0% { opacity: .7; transform: none; } 55%, 100% { opacity: 0; transform: scale(1.09, 1.065); } }
+
+/* ---------- Captains: a slow float and, now and then, a light sheen across the art ---------- */
+.board .hud .card.cap:not(.coach-target) { animation: mbFloat 6.5s ease-in-out infinite alternate; } /* the tutorial's blinking outline keeps its own animation */
+.board > .side:nth-child(2) .hud .card.cap { animation-delay: -3.2s; }
+@keyframes mbFloat { from { translate: 0 1.5px; } to { translate: 0 -2.5px; } }
+.board .hud .cap .art::after { content: ''; position: absolute; inset: 0; z-index: 2; pointer-events: none; transform: translateX(-120%);
+  background: linear-gradient(105deg, transparent 34%, rgba(255, 255, 255, .34) 47%, rgba(255, 255, 255, .1) 53%, transparent 64%); animation: mbSheen 9s ease-in-out 2s infinite; }
+.board > .side:nth-child(2) .hud .cap .art::after { animation-delay: 6.5s; }
+@keyframes mbSheen { 0%, 70% { transform: translateX(-120%); } 88%, 100% { transform: translateX(120%); } }
+
+/* an attack or Super is playing: pulses hide (they'd ride along on a moving card) and the idle loops hold */
+.mb-busy .board .card::before, .mb-busy .board .card::after { visibility: hidden; }
+.mb-busy .board .hud .card.cap, .mb-busy .board .hud .cap .art::after { animation-play-state: paused; }
+
+/* ---------- HP: the chip pops and flashes while app-side JS rolls the number ---------- */
+.card .chipstack .hp.chip.mb-hpdn { animation: mbHpDn .75s cubic-bezier(.2, 1.3, .4, 1); }
+.card .chipstack .hp.chip.mb-hpup { animation: mbHpUp .75s cubic-bezier(.2, 1.3, .4, 1); }
+.card .chipstack .hp.chip:is(.mb-hpdn, .mb-hpup) .i { animation: mbHpIcon .75s ease-out; }
+@keyframes mbHpDn { 0% { scale: 1.5; color: #fff; background: #f0505c; box-shadow: 0 0 0 1.2cqw rgba(240, 80, 92, .35), 0 0 5cqw rgba(240, 80, 92, .9); } 45% { color: #fff; background: #f0505c; } 100% { scale: 1; } }
+@keyframes mbHpUp { 0% { scale: 1.5; color: #fff; background: #24b06e; box-shadow: 0 0 0 1.2cqw rgba(36, 176, 110, .35), 0 0 5cqw rgba(36, 176, 110, .9); } 45% { color: #fff; background: #24b06e; } 100% { scale: 1; } }
+@keyframes mbHpIcon { 0%, 45% { color: #fff; } }
+
+/* ---------- meters: the fill grows from where it was (JS scales it), a glint runs along it; a drop leaves a draining ghost ---------- */
+.meter .mbar > i { transform-origin: 0 50%; overflow: hidden; }
+.meter.mb-glint .mbar > i::after { content: ''; position: absolute; inset: 0; border-radius: inherit; transform: translateX(-100%);
+  background: linear-gradient(100deg, transparent 25%, rgba(255, 255, 255, .85) 50%, transparent 75%); animation: mbGlint .85s cubic-bezier(.3, 0, .2, 1) .12s both; }
+@keyframes mbGlint { to { transform: translateX(100%); } }
+.mbar > .mb-ghost { position: absolute; top: 0; bottom: 0; border-radius: 0 99px 99px 0; transform-origin: 0 50%; pointer-events: none;
+  background: color-mix(in srgb, var(--glow) 45%, #fff); box-shadow: 0 0 8px color-mix(in srgb, var(--glow) 60%, transparent); animation: mbGhost .85s cubic-bezier(.55, 0, .25, 1) both; }
+@keyframes mbGhost { 0%, 28% { transform: none; opacity: .95; } 100% { transform: scaleX(0); opacity: .25; } }
+.mb-spks > i { position: fixed; width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; pointer-events: none; opacity: 0;
+  background: radial-gradient(circle, #fff 0 20%, var(--c) 52%); clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
+  animation: mbSpk .8s cubic-bezier(.2, .8, .3, 1) var(--d, 0ms) both; }
+@keyframes mbSpk { 0% { opacity: 0; transform: translate(0, 0) scale(.2) rotate(0); } 22% { opacity: 1; transform: translate(calc(var(--dx) * .35), calc(var(--dy) * .35)) scale(var(--z, 1)) rotate(40deg); }
+  100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(.25) rotate(110deg); } }
+
+/* the "+1 Creativity" pill floats up from above the bars, so the fill underneath can be seen */
+.floater.goof, .floater.bore { translate: -50% -30px; }
+
+/* ---------- Action pips: new ones pop in one after another at the start of your turn; spent ones flash out ---------- */
+.mid .pips i.mb-gain { animation: mbPip .5s cubic-bezier(.2, 1.6, .4, 1) calc(var(--mbi, 0) * 80ms + 180ms) both; }
+@keyframes mbPip { 0% { transform: scale(.3); opacity: .2; } 60% { transform: scale(1.22); opacity: 1; } 100% { transform: none; } }
+.mid .pips i { position: relative; }
+.mid .pips i.mb-spend::after, .mb-puff { content: ''; position: absolute; inset: 0; border-radius: 50%; pointer-events: none; border: 2px solid #ffc93a; box-shadow: 0 0 10px rgba(255, 190, 40, .8); animation: mbPuff .5s ease-out both; }
+.mb-puff { position: fixed; inset: auto; width: 24px; height: 24px; margin: -12px 0 0 -12px; }
+@keyframes mbPuff { 0% { transform: scale(.6); opacity: 1; } 100% { transform: scale(1.9); opacity: 0; } }
+
+/* ---------- End Turn, when there is nothing left to do: a gentle sheen ---------- */
+.mid .btn.end.mb-nudge { position: relative; overflow: hidden; }
+.mid .btn.end.mb-nudge::after { content: ''; position: absolute; inset: 0; pointer-events: none; transform: translateX(-110%);
+  background: linear-gradient(105deg, transparent 30%, color-mix(in srgb, var(--glow) 45%, transparent) 50%, transparent 70%); animation: mbSheen 3.2s ease-in-out .6s infinite; }
+
+/* ---------- turn banner: a slanted band sweeps across (yours from the left, theirs from the right), speed lines race through it,
+   a flare crosses once, then it leaves the way it was going. app.js removes it after 1.55s. ---------- */
+.banner.mb-tb { animation: none; --mb-band: linear-gradient(90deg, #e8475f, #f2733f 45%, #f6a426); --mb-dir: 1; }
+.banner.mb-tb.mb-theirs { --mb-band: linear-gradient(270deg, #4b4fd8, #3f7fe6 45%, #2bb4d6); --mb-dir: -1; }
+.banner.mb-tb.mb-gold { --mb-band: linear-gradient(90deg, #c9780c, #f2a21a 45%, #f6c445); }
+.banner.mb-tb > span { position: relative; z-index: 1; padding: 6px 40px 10px; background: none; color: #fff;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, .16), 0 6px 24px rgba(0, 0, 0, .3); animation: mbTbText 1.5s both; }
+.banner.mb-tb small { margin-top: 2px; color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, .35); animation: mbTbSub 1.5s both; }
+.banner.mb-tb small .i { filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .3)); }
+.mb-band { position: absolute; left: -16vw; right: -16vw; top: -12px; bottom: -12px; overflow: hidden; rotate: calc(var(--mb-dir) * -3deg);
+  background: var(--mb-band); box-shadow: inset 0 3px 0 rgba(255, 255, 255, .38), inset 0 -3px 0 rgba(0, 0, 0, .12), 0 0 0 2px rgba(255, 255, 255, .55), 0 14px 40px rgba(0, 0, 0, .28);
+  animation: mbBand 1.5s both; }
+.mb-band > i { position: absolute; inset: 0; }
+.mb-lines > i { position: absolute; left: 0; height: 2px; border-radius: 2px; opacity: 0; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .8));
+  animation: mbLine .7s linear infinite; }
+.mb-theirs .mb-lines > i { background: linear-gradient(270deg, transparent, rgba(255, 255, 255, .8)); }
+.mb-lines > i:nth-child(1) { top: 12%; width: 22%; animation-delay: .05s; } .mb-lines > i:nth-child(2) { top: 26%; width: 12%; animation-delay: .3s; animation-duration: .55s; }
+.mb-lines > i:nth-child(3) { top: 41%; width: 30%; animation-delay: .16s; animation-duration: .85s; } .mb-lines > i:nth-child(4) { top: 57%; width: 16%; animation-delay: .44s; }
+.mb-lines > i:nth-child(5) { top: 70%; width: 26%; animation-delay: .1s; animation-duration: .6s; } .mb-lines > i:nth-child(6) { top: 84%; width: 10%; animation-delay: .36s; animation-duration: .5s; }
+.mb-lines > i:nth-child(7) { top: 34%; width: 8%; height: 3px; animation-delay: .6s; } .mb-lines > i:nth-child(8) { top: 77%; width: 18%; animation-delay: .52s; animation-duration: .75s; }
+.mb-flare { transform: translateX(calc(var(--mb-dir) * -100%)); background: linear-gradient(100deg, transparent 44%, rgba(255, 255, 255, .55) 50%, transparent 56%); animation: mbFlare 1.5s both; }
+/* motion lines outside the band, above and below it */
+.banner.mb-tb::before, .banner.mb-tb::after { content: ''; position: absolute; height: 3px; border-radius: 3px; width: 38vw; opacity: 0; pointer-events: none;
+  background: linear-gradient(90deg, transparent, var(--mb-edge, #ffb37a)); animation: mbEdge .55s cubic-bezier(.3, 0, .6, 1) .08s both; }
+.banner.mb-tb::before { top: -26px; left: 6vw; }
+.banner.mb-tb::after { bottom: -26px; left: 46vw; animation-delay: .16s; }
+.banner.mb-tb.mb-theirs { --mb-edge: #7ab8ff; } .banner.mb-tb.mb-gold { --mb-edge: #ffd36b; }
+.banner.mb-tb.mb-theirs::before, .banner.mb-tb.mb-theirs::after { background: linear-gradient(270deg, transparent, var(--mb-edge)); }
+@keyframes mbBand {
+  0%   { transform: translateX(calc(var(--mb-dir) * -112%)) skewX(-16deg); animation-timing-function: cubic-bezier(.16, 1, .3, 1); }
+  20%  { transform: translateX(0) skewX(-16deg); animation-timing-function: linear; }
+  74%  { transform: translateX(calc(var(--mb-dir) * 1.5%)) skewX(-16deg); animation-timing-function: cubic-bezier(.7, 0, .84, 0); }
+  100% { transform: translateX(calc(var(--mb-dir) * 112%)) skewX(-16deg); }
+}
+@keyframes mbTbText {
+  0%, 7% { opacity: 0; transform: translateX(calc(var(--mb-dir) * -80px)) scale(1.08); animation-timing-function: cubic-bezier(.2, 1.2, .4, 1); }
+  27%    { opacity: 1; transform: none; animation-timing-function: linear; }
+  72%    { opacity: 1; transform: translateX(calc(var(--mb-dir) * 6px)); animation-timing-function: cubic-bezier(.6, 0, .9, .5); }
+  92%, 100% { opacity: 0; transform: translateX(calc(var(--mb-dir) * 90px)); }
+}
+@keyframes mbTbSub { 0%, 16% { opacity: 0; transform: translateY(8px); } 34%, 72% { opacity: 1; transform: none; } 90%, 100% { opacity: 0; } }
+@keyframes mbLine { 0% { opacity: 0; transform: translateX(calc(var(--mb-dir) * -10vw)); } 15% { opacity: 1; } 100% { opacity: 0; transform: translateX(calc(var(--mb-dir) * 120vw)); } }
+.mb-theirs .mb-lines > i { left: auto; right: 0; }
+@keyframes mbFlare { 0%, 26% { transform: translateX(calc(var(--mb-dir) * -100%)); } 60%, 100% { transform: translateX(calc(var(--mb-dir) * 100%)); } }
+@keyframes mbEdge { 0% { opacity: 0; transform: translateX(calc(var(--mb-dir) * -30vw)) scaleX(.4); } 30% { opacity: .9; } 100% { opacity: 0; transform: translateX(calc(var(--mb-dir) * 40vw)) scaleX(1); } }
+.banner.mb-tb.mb-theirs::after { left: 16vw; }
+.banner.mb-tb.mb-theirs::before { left: 50vw; }
+@media (max-width: 600px) { .banner.mb-tb > span { padding: 4px 24px 8px; } .mb-band { top: -8px; bottom: -8px; } }
+
+/* ---------- the ending ---------- */
+.victory.mb-end { position: relative; isolation: isolate; overflow-x: clip; }
+.victory.mb-end::before, .victory.mb-end::after { content: ''; position: absolute; z-index: -1; pointer-events: none; }
+/* victory: slow golden rays behind the title */
+.victory.mb-win::before { left: 50%; top: var(--mby, 30%); width: min(1100px, 190vw); aspect-ratio: 1; translate: -50% -50%; border-radius: 50%;
+  background: repeating-conic-gradient(from 0deg, rgba(255, 196, 96, .27) 0 6deg, transparent 6deg 18deg);
+  -webkit-mask: radial-gradient(closest-side, #000 8%, rgba(0, 0, 0, .55) 38%, transparent 70%); mask: radial-gradient(closest-side, #000 8%, rgba(0, 0, 0, .55) 38%, transparent 70%);
+  animation: mbRays 90s linear infinite; }
+:root[data-theme="dark"] .victory.mb-win::before { background: repeating-conic-gradient(from 0deg, rgba(255, 190, 90, .3) 0 6deg, transparent 6deg 18deg); mix-blend-mode: screen; }
+@keyframes mbRays { to { rotate: 1turn; } }
+.victory.mb-win .big { background: linear-gradient(100deg, var(--accent) 0%, #f2873f 32%, #ffc93a 45%, #fff3c4 50%, #ffc93a 55%, #f2873f 68%, var(--accent) 100%) 0 0 / 260% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 3px 0 var(--paper)); padding: 0 .12em; }
+/* defeat: a cold veil drains the warm backdrop; the picture and the rainbow lose their colour */
+.victory.mb-lose::after { inset: 0; background: linear-gradient(180deg, rgba(64, 74, 98, .42), rgba(64, 74, 98, .16) 50%, rgba(64, 74, 98, 0) 80%); }
+:root[data-theme="dark"] .victory.mb-lose::after { background: linear-gradient(180deg, rgba(8, 10, 16, .55), rgba(8, 10, 16, .2) 50%, rgba(8, 10, 16, 0) 80%); }
+.victory.mb-lose > :first-child { filter: grayscale(1) brightness(.95); }
+.victory.mb-lose .big { color: var(--bore); }
+.victory.mb-lose > .rainbow { filter: grayscale(1); opacity: .5; }
+
+/* the entrance (only for the first seconds; --mbt keeps it running smoothly through a re-render) */
+.victory.mb-in > * { animation: mbRise .6s cubic-bezier(.2, .8, .3, 1) calc(var(--mbt, 0s) + .55s) both; }
+.victory.mb-in > :first-child { animation: mbAvatar .7s cubic-bezier(.2, 1.5, .4, 1) var(--mbt, 0s) both; }
+.victory.mb-in > small { animation-delay: calc(var(--mbt, 0s) + .18s); }
+.victory.mb-in > .rainbow { animation: mbLine2 .7s cubic-bezier(.2, .8, .2, 1) calc(var(--mbt, 0s) + .6s) both; }
+.victory.mb-in > .stats-list { animation-delay: calc(var(--mbt, 0s) + .72s); }
+.victory.mb-in > .stats-list > div { animation: mbRise .5s cubic-bezier(.2, .8, .3, 1) calc(var(--mbt, 0s) + .8s) both; }
+.victory.mb-in > .stats-list > div:nth-child(2) { animation-delay: calc(var(--mbt, 0s) + .87s); } .victory.mb-in > .stats-list > div:nth-child(3) { animation-delay: calc(var(--mbt, 0s) + .94s); }
+.victory.mb-in > .stats-list > div:nth-child(4) { animation-delay: calc(var(--mbt, 0s) + 1.01s); } .victory.mb-in > .stats-list > div:nth-child(5) { animation-delay: calc(var(--mbt, 0s) + 1.08s); }
+.victory.mb-in > .reward:not(.done) { animation: reward-in .45s cubic-bezier(.2, 1.4, .4, 1) calc(var(--mbt, 0s) + .85s) both; } /* in before economy.js marks it .done (1.3s) */
+.victory.mb-in > .row2 { animation-delay: calc(var(--mbt, 0s) + 1.3s); }
+.victory.mb-in.mb-win::before { animation: mbRaysIn 1.2s cubic-bezier(.2, .8, .2, 1) calc(var(--mbt, 0s) + .15s) both, mbRays 90s linear infinite; }
+.victory.mb-in.mb-win > .big { animation: mbWin 1s cubic-bezier(.2, 1.35, .35, 1) calc(var(--mbt, 0s) + .28s) both, mbShine 1.5s ease-in-out calc(var(--mbt, 0s) + 1.1s) both; }
+.victory.mb-in.mb-lose::after { animation: mbFade 1.8s ease-out var(--mbt, 0s) both; }
+.victory.mb-in.mb-lose > :first-child { animation: mbDrain 1.8s ease-out var(--mbt, 0s) both; }
+.victory.mb-in.mb-lose > .big { animation: mbFall 1.9s cubic-bezier(.37, 0, .4, 1) calc(var(--mbt, 0s) + .3s) both; }
+.victory.mb-in.mb-lose > .rainbow { animation: mbLine2 .9s ease-out calc(var(--mbt, 0s) + .9s) both; }
+@keyframes mbRise { from { opacity: 0; transform: translateY(14px); } }
+@keyframes mbFade { from { opacity: 0; } }
+@keyframes mbAvatar { from { opacity: 0; transform: scale(.5); } }
+@keyframes mbLine2 { from { transform: scaleX(0); opacity: 0; } }
+@keyframes mbRaysIn { from { opacity: 0; scale: .35; } }
+@keyframes mbWin { 0% { opacity: 0; transform: scale(.3) rotate(-7deg); } 55% { opacity: 1; transform: scale(1.12) rotate(1.5deg); } 100% { transform: none; } }
+@keyframes mbShine { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@keyframes mbDrain { from { filter: none; } }
+@keyframes mbFall { 0% { opacity: 0; transform: translateY(-90px) rotate(-8deg); } 30% { opacity: 1; transform: translateY(-26px) rotate(5deg); }
+  55% { transform: translateY(-4px) rotate(-3deg); } 78% { transform: translateY(2px) rotate(1deg); } 100% { transform: none; } }
+.mb-fxc { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
+/* ---------- reduced motion: no loops (style.css cuts every animation to nothing); the entrances become plain fades ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .board .field .card.glow::before { opacity: .55; }
+  .board .field .card.glow::after, .board .hud .cap .art::after { display: none; }
+  .victory.mb-in > *, .victory.mb-in > .stats-list > div, .victory.mb-in.mb-lose::after { animation: mbFade .6s ease-out var(--mbt, 0s) both !important; }
+  .victory.mb-in.mb-win > .big { animation: mbFade .6s ease-out var(--mbt, 0s) both !important; }
+  .victory.mb-in.mb-win::before { animation: mbFade 1s ease-out var(--mbt, 0s) both !important; }
+  .card .chipstack .hp.chip:is(.mb-hpdn, .mb-hpup) { animation: mbHpCalm .9s ease-out both !important; }
+  .banner.mb-tb > span, .banner.mb-tb small, .mb-band { animation: mbCalmBanner 1.5s both !important; transform: none; }
+  .mb-lines, .mb-flare, .banner.mb-tb::before, .banner.mb-tb::after { display: none; }
+}
+@keyframes mbHpCalm { 0%, 40% { color: #fff; background: var(--accent); } }
+@keyframes mbCalmBanner { 0% { opacity: 0; } 20%, 75% { opacity: 1; } 100% { opacity: 0; } }
