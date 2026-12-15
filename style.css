@@ -514,7 +514,9 @@ img[data-asset] { visibility: hidden; } /* still being decrypted (js/assets.js):
   .grid { grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 24px 18px; }
   .grid.g4 { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
   .app[data-view=lobby] .panel { margin-inline: max(24px, calc((100% - 560px) / 2)); }
+  .app[data-view=lobby] .rk-entry { width: min(560px, calc(100% - 48px)); margin-inline: auto; } /* a button doesn't stretch like the panels: same width as them */
   .app[data-view=rules] .scroll { padding-inline: max(24px, calc((100% - 760px) / 2)); }
+  .app[data-view=decks] :is(.lbl2, .pb-mdl, .pb-newdeck, .pb-chips, .pb-list) { width: min(760px, calc(100% - 48px)); margin-inline: auto; padding-inline: 0; } /* the deck list as one readable column, not the full screen */
 
   /* home */
   .topbar { padding-inline: 0; }
@@ -1960,7 +1962,7 @@ body:has(#app[data-view="game"]) :is(.vol-btn, .vol-slider, .theme-btn) { displa
 .rk-tier .ft .btn { margin-left: auto; }
 .rk-tier .rec { position: absolute; top: 10px; right: 10px; font-size: 10px; font-weight: 800; letter-spacing: .6px; text-transform: uppercase; padding: 2px 8px; border-radius: 99px; color: #fff; background: var(--glow); }
 /* the Battle tab: the way in, and the matchmaking search */
-.rk-entry { width: 100%; display: flex; align-items: center; gap: 12px; margin-top: 14px; padding: 12px 14px; border-radius: 20px; text-align: left; cursor: pointer; }
+.rk-entry { width: calc(100% - 32px); display: flex; align-items: center; gap: 12px; margin: 14px 16px 0; padding: 12px 14px; border-radius: 20px; text-align: left; cursor: pointer; }
 .rk-entry > span:not(.rk) { flex: 1; display: grid; gap: 2px; } .rk-entry b { font-size: 16px; } .rk-entry small { font-size: 12.5px; color: var(--muted); }
 .rk-entry > .i { width: 18px; height: 18px; transform: rotate(-90deg); color: var(--muted); }
 .rk-search { display: grid; justify-items: center; gap: 6px; }
