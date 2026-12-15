@@ -519,6 +519,7 @@ img[data-asset] { visibility: hidden; } /* still being decrypted (js/assets.js):
   .app[data-view=lobby] .rk-entry { width: min(560px, calc(100% - 48px)); margin-inline: auto; } /* a button doesn't stretch like the panels: same width as them */
   .app[data-view=rules] .scroll { padding-inline: max(24px, calc((100% - 760px) / 2)); }
   .rainbow + .btn.wide, .pull-grid + .row2 { align-self: center; min-width: 320px; } /* Sell all, Open another / Done: not edge to edge */
+  .app[data-view=deck] .pb-top { width: min(1040px, calc(100% - 48px)); margin-inline: auto; padding-inline: 0; } /* the back link lines up with the editor */
   .app[data-view=pb] :is(.pb-top, .pb-head, .pb-rewardline, .pb-inlist, .pb-seg, .pb-grid) { width: min(1040px, calc(100% - 48px)); margin-inline: auto; padding-inline: 0; }
   .app[data-view=decks] :is(.lbl2, .pb-mdl, .pb-newdeck, .pb-chips, .pb-list) { width: min(760px, calc(100% - 48px)); margin-inline: auto; padding-inline: 0; } /* the deck list as one readable column, not the full screen */
 

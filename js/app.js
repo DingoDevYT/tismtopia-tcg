@@ -870,11 +870,11 @@ function startGame() {
 }
 
 // New states apply to `state` at once; the screen catches up in order, animating each step.
-let showQ = Promise.resolve();
+let showQ = Promise.resolve(), showBusy = 0; // showBusy: states still waiting to be shown
 function setGame(s) {
   const prev = state, fresh = !prev || s.seq < prev.seq;
   state = s;
-  showQ = showQ.then(() => present(fresh ? null : prev, s)).catch(console.error);
+  showBusy++; showQ = showQ.then(() => present(fresh ? null : prev, s)).catch(console.error).finally(() => showBusy--);
 }
 
 async function present(prev, s) {
@@ -962,7 +962,8 @@ const ACTS = {
   do(d) {
     const a = JSON.parse(d.a);
     if (!['hp', 'turns', 'adjust', 'draw'].includes(a.type)) ui.zoom = ui.sheet = null;
-    doAction(a);
+    const idle = !showBusy; doAction(a);
+    if (isHost && idle && showBusy) return false; // the new state's present() renders in this same task: skip the click's render of the old board
   },
   end() { const n = game.players[me].hand.length - HAND_MAX; if (n > 0) return toast(`Hand limit ${HAND_MAX}: discard ${n} first (tap a card in your hand, then Discard).`); ui.zoom = ui.sheet = null; doAction({ type: 'end' }); },
   defpick(d) { // first tap: the blocker; if damage would spill, the next taps put the other Characters in order (tap a placed one to take it and those after it back)
