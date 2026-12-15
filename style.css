@@ -76,9 +76,9 @@ h2 { font-size: 18px; font-weight: 800; text-align: center; margin: 4px 0 12px; 
 .center { text-align: center; }
 
 /* ---------- app shell ---------- */
-.screen { position: relative; display: flex; flex-direction: column; width: 100%; max-width: 480px; height: 100dvh; margin: 0 auto; overflow: hidden; background: var(--bg); }
+.screen { position: relative; display: flex; flex-direction: column; width: 100%; max-width: 480px; height: 100vh; height: 100dvh; margin: 0 auto; overflow: hidden; background: var(--bg); }
 .tabbar, .bar { margin-top: auto; flex: none; background: var(--surface); box-shadow: 0 -4px 14px color-mix(in srgb, var(--sd) 60%, transparent); }
-.tabbar { display: flex; justify-content: space-around; padding: 10px 0 18px; position: sticky; bottom: 0; z-index: 4; }
+.tabbar { display: flex; justify-content: space-around; padding: 10px 0 calc(18px + env(safe-area-inset-bottom)); position: sticky; bottom: 0; z-index: 4; }
 .app[data-view=home], .app[data-view=lobby] { overflow-y: auto; }
 .tabbar > * { width: 54px; height: 42px; display: grid; place-items: center; border-radius: 14px; color: var(--muted); cursor: pointer; }
 .tabbar > .on { color: var(--accent); box-shadow: var(--inset); }
@@ -334,6 +334,8 @@ img[data-asset] { visibility: hidden; } /* still being decrypted (js/assets.js):
 .hand .card.sel { transform: translateY(-26px) scale(1.06); z-index: 2; }
 .toast { position: absolute; top: 32%; left: 50%; transform: translateX(-50%); z-index: 5; padding: 8px 16px; border-radius: 999px; font-size: 12px; font-weight: 500; white-space: nowrap; }
 .toast b { font-weight: 800; }
+.app:not([data-view="game"]) > .toast { position: fixed; } /* scrolling screens: stays in view */
+.toast { left: 12px; right: 12px; width: fit-content; max-width: 420px; margin-inline: auto; transform: none; white-space: normal; text-align: center; z-index: 13; } /* long messages wrap on phones; above sheets */
 
 /* ---------- overlays ---------- */
 .dim { position: absolute; inset: 0; z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 24px; background: rgba(var(--veil-rgb), .5); backdrop-filter: blur(4px); }
@@ -437,8 +439,8 @@ img[data-asset] { visibility: hidden; } /* still being decrypted (js/assets.js):
 /* disintegration: tiles of a clone drift away; each tile's delay sweeps left to right */
 .dust { position: fixed; }
 .dust-bit { position: absolute; inset: 0; animation: dust 1.1s var(--d) ease-in forwards; }
-.dust-bit .card { position: absolute; inset: 0; }
-@keyframes dust { 0% { filter: sepia(.5) brightness(1.1); } 100% { transform: translate(var(--tx), var(--ty)) rotate(var(--rz)); opacity: 0; filter: blur(3px) sepia(.8); } }
+.dust-bit .card { position: absolute; inset: 0; filter: sepia(.6) brightness(1.08); }
+@keyframes dust { 100% { transform: translate(var(--tx), var(--ty)) rotate(var(--rz)); opacity: 0; } } /* transform and opacity only: 48 animated blurs stuttered on phones */
 .card.hurt { animation: shake .45s; }
 .card.hurt .frame, .card.ko .frame { animation: redFlash .45s; }
 @keyframes shake { 10%, 50%, 90% { transform: translateX(-7px); } 30%, 70% { transform: translateX(7px); } }
@@ -516,6 +518,8 @@ img[data-asset] { visibility: hidden; } /* still being decrypted (js/assets.js):
   .app[data-view=lobby] .panel { margin-inline: max(24px, calc((100% - 560px) / 2)); }
   .app[data-view=lobby] .rk-entry { width: min(560px, calc(100% - 48px)); margin-inline: auto; } /* a button doesn't stretch like the panels: same width as them */
   .app[data-view=rules] .scroll { padding-inline: max(24px, calc((100% - 760px) / 2)); }
+  .rainbow + .btn.wide, .pull-grid + .row2 { align-self: center; min-width: 320px; } /* Sell all, Open another / Done: not edge to edge */
+  .app[data-view=pb] :is(.pb-top, .pb-head, .pb-rewardline, .pb-inlist, .pb-seg, .pb-grid) { width: min(1040px, calc(100% - 48px)); margin-inline: auto; padding-inline: 0; }
   .app[data-view=decks] :is(.lbl2, .pb-mdl, .pb-newdeck, .pb-chips, .pb-list) { width: min(760px, calc(100% - 48px)); margin-inline: auto; padding-inline: 0; } /* the deck list as one readable column, not the full screen */
 
   /* home */
@@ -815,7 +819,7 @@ img[data-asset] { visibility: hidden; } /* still being decrypted (js/assets.js):
 .wheel-name { transition: opacity .2s; }
 
 /* ---------- card viewer ---------- */
-.viewer { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; align-content: safe center; gap: 14px; padding: calc(64px + env(safe-area-inset-top)) 16px 16px; overflow-y: auto; } /* top padding clears the corner widgets */
+.viewer { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; align-content: safe center; gap: 14px; padding: calc(64px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom)); overflow-y: auto; } /* top padding clears the corner widgets */
 .viewer-bg { position: absolute; inset: 0; background: rgba(10, 12, 25, .72); backdrop-filter: blur(6px); }
 .viewer-card { position: relative; perspective: 1000px; }
 .viewer .card.view { --cw: min(330px, 78vw); touch-action: none; cursor: grab; transition: transform .35s cubic-bezier(.2, .9, .3, 1.2); }
@@ -876,7 +880,7 @@ img { -webkit-user-drag: none; }
 .vol-slider { right: auto !important; left: 12px; }
 .acct { right: auto; left: 12px; z-index: 200; }
 .vol-slider { left: auto !important; right: 12px !important; }
-.shop-sheet { position: relative; z-index: 1; margin: auto; width: 100%; max-width: 900px; min-width: 0; max-height: 90vh; overflow: auto; padding: 16px; border-radius: 20px; display: flex; flex-direction: column; gap: 12px; } .shop-sheet .shop { padding: 0; }
+.shop-sheet { position: relative; z-index: 1; margin: auto; width: 100%; max-width: 900px; min-width: 0; max-height: 90vh; max-height: 90dvh; overflow: auto; padding: 16px; border-radius: 20px; display: flex; flex-direction: column; gap: 12px; } .shop-sheet .shop { padding: 0; }
 .sell-pull { padding: 4px 12px; font-size: 12px; min-height: 40px; }
 
 .odds .chip { display: block; margin: 6px auto 0; width: max-content; font-weight: 700; pointer-events: none; }
@@ -1124,8 +1128,8 @@ img { -webkit-user-drag: none; }
 .pull-5 .aura.a2 { background: radial-gradient(ellipse 18% 100% at 50% 50%, rgba(255, 255, 255, .9), transparent 70%) !important; animation: pillar 3.2s ease-in forwards, hueDrift 1.6s linear infinite !important; }
 @keyframes hueDrift { to { filter: hue-rotate(360deg); } }
 @keyframes pillar { 0% { opacity: 0; transform: scaleY(.2); } 60% { opacity: .7; } 100% { opacity: 1; transform: scaleY(1.8); } }
-.pull-5 .sparks i { animation-name: rise; background: #fff; }
-@keyframes rise { 0% { opacity: 0; transform: rotate(var(--a)) translateY(140px) scale(.4); } 30% { opacity: 1; } 100% { opacity: 0; transform: rotate(var(--a)) translateY(-200px) scale(1.2); } }
+.pull-5 .sparks i { animation-name: sparkRise; background: #fff; }
+@keyframes sparkRise { 0% { opacity: 0; transform: rotate(var(--a)) translateY(140px) scale(.4); } 30% { opacity: 1; } 100% { opacity: 0; transform: rotate(var(--a)) translateY(-200px) scale(1.2); } }
 /* after the reveal: soft white rays with a gentle colour drift instead of the striped rainbow wheel */
 .pull-5 .big-rays { background: repeating-conic-gradient(from 0deg, rgba(255, 255, 255, .7) 0 4deg, transparent 4deg 18deg) !important; opacity: .9; animation: bigSpin 30s linear infinite, bigIn .6s ease-out, hueDrift 4s linear infinite; }
 .pull-5.reveal:not(.cine)::after { content: ''; position: absolute; inset: 0; z-index: 0; pointer-events: none; background: radial-gradient(circle at 50% 45%, rgba(255, 170, 220, .45), rgba(160, 210, 255, .25) 40%, transparent 70%); animation: hueDrift 4s linear infinite; }
@@ -1271,7 +1275,7 @@ body:has(#app[data-view="game"]) .vol-slider { display: none; }
 .app:is([data-view="collection"], [data-view="deck"], [data-view="build"]) { overflow-y: auto; }
 .app:is([data-view="collection"], [data-view="deck"], [data-view="build"]) .grid { flex: none; overflow: visible; }
 .app:is([data-view="collection"], [data-view="deck"], [data-view="build"]) :is(.dim, .sheet) { position: fixed; } /* stay on the glass while the screen is scrolled */
-.app:is([data-view="deck"], [data-view="build"]) .bar { position: sticky; bottom: 70px; z-index: 4; } /* 70px = the tab bar */
+.app:is([data-view="deck"], [data-view="build"]) .bar { position: sticky; bottom: calc(70px + env(safe-area-inset-bottom)); z-index: 4; } /* 70px = the tab bar */
 .app[data-view="build"] .bar { bottom: 0; }
 .app[data-view="deck"] .tabbar { margin-top: 0; }
 @media (max-width: 899.98px) { .app:is([data-view="collection"], [data-view="deck"], [data-view="build"]) .sheet { left: 0; right: 0; margin-inline: auto; width: min(100%, 480px); } }
@@ -1402,7 +1406,7 @@ body:has(#app[data-view="game"]) :is(.vol-btn, .vol-slider, .theme-btn) { displa
 .pf-note, .panel p.muted { margin: 8px 0 0; }
 .panel .row2 + p.muted, .panel p.muted + .row2, .panel p.muted + .btn { margin-top: 10px; }
 .panel label.btn { cursor: pointer; } .panel .btn { min-height: 44px; }
-.cloud-ask > :is(.dim, .sheet) { position: fixed; z-index: 300; } .cloud-ask .sheet .btn { margin-top: 8px; } .cloud-ask .adj small { display: block; }
+.cloud-ask > :is(.dim, .sheet) { position: fixed; z-index: 310; } .cloud-ask > .sheet { z-index: 311; } .cloud-ask .sheet .btn { margin-top: 8px; } .cloud-ask .adj small { display: block; }
 @media (max-width: 899.98px) { .cloud-ask .sheet { left: 0; right: 0; margin-inline: auto; width: min(100%, 480px); } }
 /* submit: printed-value button rows (HP, armour, costs, damage, amounts) */
 .sub-seg { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -1777,7 +1781,7 @@ body:has(#app[data-view="game"]) :is(.vol-btn, .vol-slider, .theme-btn) { displa
 
 /* ---------- Pre-built decks (js/prebuilt.js; owner-approved mockup review/prebuilt-mockup.html): the Decks list, one deck, "Deck complete!" ---------- */
 .app:is([data-view="decks"], [data-view="pb"]) { overflow-y: auto; }
-.app[data-view="pb"] .bar { position: sticky; bottom: 70px; z-index: 4; margin-top: 8px; }
+.app[data-view="pb"] .bar { position: sticky; bottom: calc(70px + env(safe-area-inset-bottom)); z-index: 4; margin-top: 8px; }
 .app:is([data-view="decks"], [data-view="pb"]) .tabbar { margin-top: 0; }
 .pb-top { display: flex; padding: 12px 16px 0; } .app[data-view="deck"] .pb-top { padding-bottom: 0; margin-bottom: -10px; }
 .pb-st { display: inline-flex; align-items: center; gap: 4px; flex: none; padding: 2px 9px; border-radius: 99px; font-size: 11px; font-weight: 800; white-space: nowrap; color: #fff; }
@@ -1887,7 +1891,7 @@ body:has(#app[data-view="game"]) :is(.vol-btn, .vol-slider, .theme-btn) { displa
 @container app (min-width: 900px) { .field.f4 { gap: 14px; } .field.f4 .card { --cw: clamp(90px, 14vh, 140px); } .field.f4 .slot { width: clamp(90px, 14vh, 140px); } }
 .mid .mid-l { justify-self: start; display: flex; align-items: center; gap: 6px; }
 .hist-btn { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; color: var(--muted); background: var(--surface); box-shadow: var(--raise-sm); } .hist-btn .i { width: 17px; height: 17px; }
-.hist { display: grid; gap: 10px; max-height: 60vh; overflow: auto; }
+.hist { display: grid; gap: 10px; max-height: 60vh; max-height: 60dvh; overflow: auto; }
 .pile-btn { width: auto; padding: 0 10px 0 8px; border-radius: 99px; display: inline-flex; gap: 4px; font-size: 13px; } .pile-btn b { color: var(--ink); font-weight: 800; }
 .pile-grid { display: flex; flex-wrap: wrap; gap: 8px; } .pile-grid .card { --cw: 64px; cursor: pointer; }
 .hist-row { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: start; padding: 8px 10px; border-radius: 14px; }
@@ -2076,3 +2080,15 @@ body:has(#app[data-view="game"]) :is(.vol-btn, .vol-slider, .theme-btn) { displa
   .hand .card.dfade, .opp-hand .card.odraw { animation: fadeIn .3s both !important; }
 }
 @keyframes calmFade { 0% { opacity: 0; } 15%, 80% { opacity: 1; } 100% { opacity: 0; } }
+
+/* ---------- performance and phone fixes (UI sweep) ---------- */
+@media (hover: none) { /* touch screens: no full-screen backdrop blur (redrawn every frame while anything animates underneath) */
+  .dim, .viewer-bg, .pb-dim { backdrop-filter: none; }
+  .dim, .pb-dim { background: rgba(var(--veil-rgb), .62); } .viewer-bg { background: rgba(10, 12, 25, .85); }
+}
+.sheet { padding-bottom: calc(22px + env(safe-area-inset-bottom)); }
+@container app (max-width: 440px) { /* phones: 4-5 Actions wrap the pips onto two rows instead of pushing End Turn off screen */
+  .mid { gap: 6px; padding-inline: 8px; } .mid .mid-l { gap: 4px; }
+  .pips { gap: 4px; flex-wrap: wrap; max-width: 76px; } .pips i { width: 20px; height: 20px; }
+  .btn.end { padding-inline: 14px; }
+}

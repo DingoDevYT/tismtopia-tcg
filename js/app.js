@@ -198,7 +198,7 @@ function startBot(tutorial) {
   state = game = null; setGame(g); botSoon();
 }
 
-const botSoon = (ms = 1100) => { clearTimeout(botTimer); botTimer = setTimeout(botMove, ms); }; // a pause between the bot's actions so each one can be seen
+const botSoon = (ms = 1100) => { clearTimeout(botTimer); botTimer = setTimeout(() => showQ.then(() => botMove()), ms); }; // after the screen has caught up: bot thinking never lands mid-animation // a pause between the bot's actions so each one can be seen
 
 function botMove() {
   const g = state;
@@ -485,8 +485,9 @@ function jump(el, target) {
 // Thanos-snap: tiles of a clone drift off and fade, sweeping left to right.
 function disintegrate(el) {
   if (!el) return;
-  const r = el.getBoundingClientRect(), clone = el.cloneNode(true), cols = 6, rows = 8;
-  clone.className = clone.className.replace(/\b(hurt|glow|jump|sel)\b/g, '');
+  const r = el.getBoundingClientRect(), clone = el.cloneNode(true), cols = 4, rows = 6; // 24 light tiles: no foil layers, no tone() per copy
+  clone.className = clone.className.replace(/\b(hurt|glow|jump|sel|holo|masked)\b/g, ''); clone.removeAttribute('data-rarity');
+  clone.querySelectorAll('.holo__shine, .holo__glare').forEach(x => x.remove()); clone.querySelectorAll('img').forEach(i => i.removeAttribute('onload'));
   clone.style.cssText = `--cw:${r.width}px;margin:0;transform:none;translate:none;scale:none`;
   const wrap = Object.assign(document.createElement('div'), { className: 'dust' });
   Object.assign(wrap.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` });

@@ -69,7 +69,7 @@ const hsl = (r, g, b) => { r /= 255; g /= 255; b /= 255; const mx = Math.max(r, 
 function tone(img) {
   const src = img.getAttribute('src');
   toneOf(img, src);
-  if (TONE[src]) img.closest('.frame')?.setAttribute('style', TONE[src]);
+  const f = TONE[src] && img.closest('.frame'); if (f && f.getAttribute('style') !== TONE[src]) f.setAttribute('style', TONE[src]); // only when it changes: no restyle on every image load
 }
 function toneOf(img, src) {
   if (!(src in TONE)) {
@@ -186,13 +186,15 @@ function renderBoard(s, me, o = {}) {
   </div>`;
 }
 
-// Preload every card's art, the pack images and the foil textures at start-up so nothing pops in later;
-// each art's frame colour is worked out as it arrives, so frames are already tinted on first draw.
-const PRELOAD = (() => {
+// Preload every card's art, the pack images and the foil textures soon after start-up (idle time) so nothing pops in later;
+// each art's frame colour is worked out as it arrives (from a 24px copy decoded off the main thread), so frames are already tinted on first draw.
+const toneSoon = (i, src) => typeof createImageBitmap === 'function' ? createImageBitmap(i, { resizeWidth: 24, resizeHeight: 24 }).then(b => { toneOf(b, src); b.close(); }, () => toneOf(i, src)) : toneOf(i, src);
+const PRELOAD = [];
+(typeof requestIdleCallback === 'function' ? requestIdleCallback : typeof setTimeout === 'function' ? setTimeout : f => f())(() => PRELOAD.push(...(() => {
   const arts = [...new Set([...CAPTAINS, ...CARDS].map(c => c.art).filter(Boolean))];
   const extra = ['art/logo.png', 'art/card-back.jpg', ...['heehn', 'empirical', 'foreseen'].map(id => 'art/local/pack-' + id + '.png'),
     ...['illusion.png', 'glitter.png', 'grain.webp', 'galaxy.jpg', 'cosmos-bottom.png', 'cosmos-middle-trans.png', 'cosmos-top-trans.png'].map(f => 'vendor/holo/img/' + f)];
-  return [...arts, ...extra].map(src => { const i = new Image(); i.decoding = 'async'; if (arts.includes(src)) i.onload = () => toneOf(i, src); const u = assetUrl(src, true); if (u) i.src = u; return i; }); // locked: queues the decryption instead
-})();
+  return [...arts, ...extra].map(src => { const i = new Image(); i.decoding = 'async'; if (arts.includes(src)) i.onload = () => toneSoon(i, src); const u = assetUrl(src, true); if (u) i.src = u; return i; }); // locked: queues the decryption instead
+})()), { timeout: 1500 });
 // Locked (js/assets.js): each art's frame colour is worked out as it's decrypted instead (rainbow cards never run tone()).
-if (typeof addEventListener === 'function') addEventListener('asset', e => { if (!e.detail.startsWith('art/')) return; const u = assetUrl(e.detail), i = new Image(); i.onload = () => toneOf(i, u); i.src = u; });
+if (typeof addEventListener === 'function') addEventListener('asset', e => { if (!e.detail.startsWith('art/')) return; const u = assetUrl(e.detail), i = new Image(); i.onload = () => toneSoon(i, u); i.src = u; });

@@ -73,7 +73,8 @@ function syncMusic() {
 }
 
 // Sound effects (audio/local/sfx/, same rule as the music; one not decrypted yet is skipped): played by comparing state before and after each render.
-const sfx = (name, loop) => { if (!musicOn || !unlocked) return; const u = assetUrl(`audio/local/sfx/${name}.wav`); if (!u) return; const a = new Audio(u); a.volume = Math.min(1, VOL * 1.3); a.loop = !!loop; a.play().catch(() => {}); return a; };
+const sfxPool = {}; // finished sound elements are reused, not a new Audio per button press
+const sfx = (name, loop) => { if (!musicOn || !unlocked) return; const u = assetUrl(`audio/local/sfx/${name}.wav`); if (!u) return; const pool = (sfxPool[name] ||= []); let a = pool.find(x => x.ended || (x.paused && !x.loop)); if (a) { if (a.src !== new URL(u, location.href).href) a.src = u; a.currentTime = 0; } else if (pool.length < 4) pool.push(a = new Audio(u)); else a = new Audio(u); a.volume = Math.min(1, VOL * 1.3); a.loop = !!loop; a.play().catch(() => {}); return a; };
 let drumAudio = null; // the drumroll loops for the whole aura cutscene, then stops on the reveal
 const stopRoll = () => { if (drumAudio) { drumAudio.pause(); drumAudio = null; } };
 let prev = null, prevOpen = '';

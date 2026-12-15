@@ -6,6 +6,8 @@
 const AttackFX = (() => {
 const W = 540, H = 640, TAU = Math.PI * 2, PI = Math.PI, A0 = [270, 478], D0 = [270, 168];
 const CFG = { calm: false, stills: false }; // calm: no shake or flashes; stills: capture mode skips the one-frame invert flash
+// phones and low-core machines: smaller canvases (fill rate is the real cost) and fewer flame particles
+const LOW = typeof matchMedia === 'function' && (matchMedia('(pointer: coarse)').matches || (navigator.hardwareConcurrency || 8) <= 4);
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const lerp = (a, b, t) => a + (b - a) * t;
 const seg = (t, a, b) => clamp((t - a) / (b - a));
@@ -21,7 +23,7 @@ const hs = (t, at, d) => t < at ? t : t < at + d ? at : t - d; // hit-stop: time
 const nz = (t, s = 0) => Math.sin(t * 91.3 + s) * .5 + Math.sin(t * 57.1 + s * 2.3) * .3 + Math.sin(t * 133.7 + s * .7) * .2;
 function rng(seed) { return () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 const rr = (R, a, b) => a + R() * (b - a);
-const hex = c => { const n = parseInt(c.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
+const _hex = new Map(), hex = c => { let v = _hex.get(c); if (!v) { if (_hex.size > 512) _hex.clear(); const n = parseInt(c.slice(1), 16); _hex.set(c, v = [n >> 16 & 255, n >> 8 & 255, n & 255]); } return v; };
 const rgba = (c, a) => { const [r, g, b] = hex(c); return `rgba(${r},${g},${b},${clamp(a)})`; };
 const mix = (c1, c2, t) => { const a = hex(c1), b = hex(c2); return '#' + a.map((v, i) => Math.round(lerp(v, b[i], clamp(t))).toString(16).padStart(2, '0')).join(''); };
 const ramp = (stops, t) => { t = clamp(t); for (let i = 1; i < stops.length; i++) if (t <= stops[i][0]) return mix(stops[i - 1][1], stops[i][1], seg(t, stops[i - 1][0], stops[i][0])); return stops[stops.length - 1][1]; };
@@ -36,7 +38,7 @@ function glowSpr(col) {
   gr.addColorStop(0, rgba(col, 1)); gr.addColorStop(.18, rgba(col, .75)); gr.addColorStop(.45, rgba(col, .25)); gr.addColorStop(1, rgba(col, 0));
   g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return _spr[col] = c;
 }
-function glow(c, x, y, r, col, a = 1) { if (a <= .003 || r <= .5) return; c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = clamp(a); c.drawImage(glowSpr(col), x - r, y - r, r * 2, r * 2); c.restore(); }
+function glow(c, x, y, r, col, a = 1) { if (a <= .003 || r <= .5) return; const op = c.globalCompositeOperation, ga = c.globalAlpha; c.globalCompositeOperation = 'lighter'; c.globalAlpha = clamp(a); c.drawImage(glowSpr(col), x - r, y - r, r * 2, r * 2); c.globalCompositeOperation = op; c.globalAlpha = ga; }
 function soft(c, x, y, r, col, a = 1) { // soft-edged puff (normal blending), for smoke, dust, steam
   if (a <= .003 || r <= .5) return; let s = _soft[col];
   if (!s) { s = _soft[col] = document.createElement('canvas'); s.width = s.height = 96; const g = s.getContext('2d'), gr = g.createRadialGradient(48, 48, 0, 48, 48, 48); gr.addColorStop(0, rgba(col, .95)); gr.addColorStop(.45, rgba(col, .6)); gr.addColorStop(1, rgba(col, 0)); g.fillStyle = gr; g.fillRect(0, 0, 96, 96); }
@@ -44,14 +46,21 @@ function soft(c, x, y, r, col, a = 1) { // soft-edged puff (normal blending), fo
 }
 function blob(c, x, y, r, col, a = 1) { if (a <= .003 || r <= .3) return; c.globalAlpha = clamp(a); c.fillStyle = col; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); c.globalAlpha = 1; }
 function ring(c, x, y, r, w, col, a = 1, add = true) { if (a <= .003 || r <= 0 || w <= 0) return; c.save(); if (add) c.globalCompositeOperation = 'lighter'; c.globalAlpha = clamp(a); c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.arc(x, y, r, 0, TAU); c.stroke(); c.restore(); }
-function streak(c, x1, y1, x2, y2, w, col, a = 1, core = true) {
-  if (a <= .003) return; c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = clamp(a); c.lineCap = 'round';
-  const g = c.createLinearGradient(x1, y1, x2, y2); g.addColorStop(0, rgba(col, 0)); g.addColorStop(1, rgba(col, 1));
-  c.strokeStyle = g; c.lineWidth = w; c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke();
-  if (core) { const g2 = c.createLinearGradient(x1, y1, x2, y2); g2.addColorStop(.3, 'rgba(255,255,255,0)'); g2.addColorStop(1, 'rgba(255,255,255,.95)'); c.strokeStyle = g2; c.lineWidth = w * .4; c.stroke(); }
-  c.restore();
+// a streak is a pre-drawn capsule (fading tail, bright head, optional white core) stretched between two points: no gradients per call
+const _stk = {};
+function streakSpr(col, core) {
+  const key = col + core; if (_stk[key]) return _stk[key];
+  const c = document.createElement('canvas'); c.width = 128; c.height = 32; const g = c.getContext('2d'); g.lineCap = 'round';
+  const gr = g.createLinearGradient(14, 0, 114, 0); gr.addColorStop(0, rgba(col, 0)); gr.addColorStop(1, rgba(col, 1));
+  g.strokeStyle = gr; g.lineWidth = 28; g.beginPath(); g.moveTo(14, 16); g.lineTo(114, 16); g.stroke();
+  if (core) { const g2 = g.createLinearGradient(14, 0, 114, 0); g2.addColorStop(.3, 'rgba(255,255,255,0)'); g2.addColorStop(1, 'rgba(255,255,255,.95)'); g.strokeStyle = g2; g.lineWidth = 11; g.stroke(); }
+  return _stk[key] = c;
 }
-function star(c, x, y, r, rot, col, a = 1, n = 4, inner = .16, add = true) {
+function streak(c, x1, y1, x2, y2, w, col, a = 1, core = true) {
+  const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy); if (a <= .003 || w <= 0) return;
+  c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = clamp(a); c.translate(x1, y1); c.rotate(Math.atan2(dy, dx));
+  c.drawImage(streakSpr(col, core), -w / 2, -w * 16 / 28, len + w, w * 32 / 28); c.restore();
+}function star(c, x, y, r, rot, col, a = 1, n = 4, inner = .16, add = true) {
   if (a <= .003 || r <= .3) return; c.save(); if (add) c.globalCompositeOperation = 'lighter'; c.globalAlpha = clamp(a); c.fillStyle = col; c.beginPath();
   for (let i = 0; i < n * 2; i++) { const rad = i % 2 ? r * inner : r, an = rot + i * PI / n; c.lineTo(x + Math.cos(an) * rad, y + Math.sin(an) * rad); }
   c.closePath(); c.fill(); c.restore();
@@ -114,7 +123,7 @@ class Stage {
     root.style.cssText = 'position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:4';
     root.innerHTML = '<canvas></canvas><div style="position:absolute;inset:0"></div><canvas></canvas>';
     host.append(root); this.cloneEl = root.children[1];
-    const dpr = this.dpr = opt.res || Math.min(2, devicePixelRatio || 1);
+    const dpr = this.dpr = opt.res || Math.min(LOW ? 1.5 : 2, devicePixelRatio || 1);
     [this.bkC, this.frC] = root.querySelectorAll('canvas');
     for (const cv of [this.bkC, this.frC]) { cv.width = Math.ceil(this.hw * dpr); cv.height = Math.ceil(this.hh * dpr); cv.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%'; }
     this.bk = this.bkC.getContext('2d'); this.fr = this.frC.getContext('2d');
@@ -625,14 +634,14 @@ function burnOn(S, c, s, tau, col = '#ff5a00', a0 = .55) { // hot glow licking u
   S.onCard(c, s, (w, h) => { const gr = c.createLinearGradient(0, h / 2, 0, -h / 2); gr.addColorStop(0, rgba(col, a0 * a)); gr.addColorStop(.55, rgba('#ffb347', .18 * a)); gr.addColorStop(1, rgba('#ffb347', 0)); c.globalCompositeOperation = 'lighter'; c.fillStyle = gr; c.fillRect(-w / 2, -h / 2, w, h); });
 }
 function soot(S, c, s, a) { if (a <= 0) return; S.onCard(c, s, (w, h) => { const gr = c.createLinearGradient(0, h / 2, 0, 0); gr.addColorStop(0, rgba('#1a0d08', .55 * a)); gr.addColorStop(1, rgba('#1a0d08', 0)); c.fillStyle = gr; c.fillRect(-w / 2, -h / 2, w, h); }); }
-const FLAME = [[0, '#fff7cc'], [.14, '#ffd257'], [.38, '#ff8a1f'], [.66, '#d4321c'], [1, '#4a140c']];
+const FLAME = [[0, '#fff7cc'], [.14, '#ffd257'], [.38, '#ff8a1f'], [.66, '#d4321c'], [1, '#4a140c']], FLAME_PAL = Array.from({ length: 24 }, (_, i) => ramp(FLAME, i / 23)); // a fixed palette: one glow sprite per colour, not per frame
 
 anim({
   key: 'fire', group: 'Elements', name: 'Fire breath', who: 'Fire moves, Dragons, and any move that hits everyone (it sweeps every target)', atk: 'jegg_brulee', move: 'Fire Breath', sides: ['scrunge_toru', 'scrunge_alek'], dur: 2.5,
   setup(S, R) {
     const mx = 270, my = S.g.A.top + 6, T = ['D', ...S.sides], an = T.map(s => Math.atan2(S.g[s].y - my, S.g[s].x - mx)), aL = Math.min(...an) - (T.length > 1 ? 0 : .3), aR = Math.max(...an) + (T.length > 1 ? 0 : .3); // sweeps every target
     const sweep = tb => lerp(aL - .1, aR + .1, E.ioS(seg(tb, .5, 1.32)));
-    const fl = Array.from({ length: 560 }, () => { const tb = rr(R, .46, 1.38), an = sweep(tb) + rr(R, -.28, .28), v = rr(R, 700, 1000); return { tb, x: mx, y: my, vx: Math.cos(an) * v, vy: Math.sin(an) * v, k: 1.7, g: -220, l: rr(R, .45, .75), s: rr(R, .7, 1.35), ph: rr(R, 0, TAU), wb: rr(R, 40, 110), nx: -Math.sin(an), ny: Math.cos(an) }; });
+    const fl = Array.from({ length: LOW ? 330 : 560 }, () => { const tb = rr(R, .46, 1.38), an = sweep(tb) + rr(R, -.28, .28), v = rr(R, 700, 1000); return { tb, x: mx, y: my, vx: Math.cos(an) * v, vy: Math.sin(an) * v, k: 1.7, g: -220, l: rr(R, .45, .75), s: rr(R, .7, 1.35) * (LOW ? 1.2 : 1), ph: rr(R, 0, TAU), wb: rr(R, 40, 110), nx: -Math.sin(an), ny: Math.cos(an) }; });
     // shortcut: flame turbulence is a sine wobble across each particle's path, enough for a mockup
     const hitT = s => { const target = Math.atan2(S.g[s].y - my, S.g[s].x - mx); for (let tb = .46; tb < 1.4; tb += .004) if (sweep(tb) >= target) return tb + .2; return 1; };
     const emb = {}; for (const s of T) emb[s] = Array.from({ length: 12 }, () => ({ x: rr(R, -60, 60), y: rr(R, -30, 100), vy: rr(R, -170, -60), vx: rr(R, -30, 30), l: rr(R, .6, 1.2), d: rr(R, 0, .4) }));
@@ -648,8 +657,8 @@ anim({
     fill(bk, '#ff4a00', .12 * br); glow(bk, 270, 200, 340, '#ff6a1f', .4 * br);
     // flames: soft smoke where they cool, additive fire where they're hot
     for (const p of P.fl) { const age = t - p.tb; if (age < 0 || age > p.l) continue; const k = age / p.l; if (k < .4) continue; const [x0, y0] = pp(p, age), wo = Math.sin(age * 14 + p.ph) * p.wb * age; soft(fr, x0 + p.nx * wo, y0 + p.ny * wo - 16 * k, (18 + 64 * k) * p.s, '#2a1c1c', .26 * (1 - k) * 2); }
-    for (const p of P.fl) { const age = t - p.tb; if (age < 0 || age > p.l) continue; const k = age / p.l, [x0, y0] = pp(p, age), wo = Math.sin(age * 14 + p.ph) * p.wb * age, fl = .85 + .15 * Math.sin(t * 40 + p.ph); glow(fr, x0 + p.nx * wo, y0 + p.ny * wo, (12 + 84 * E.oC(k)) * p.s * fl, ramp(FLAME, k * .95), .42 * (1 - k) ** .7); }
-    for (let i = 0; i < 90; i++) { const p = P.fl[i * 6], age = t - p.tb; if (age < 0 || age > p.l * .8) continue; const [x0, y0] = pp(p, age), [x1, y1] = pp(p, Math.max(0, age - .03)), wo = Math.sin(age * 14 + p.ph) * p.wb * age; streak(fr, x1 + p.nx * wo, y1 + p.ny * wo, x0 + p.nx * wo, y0 + p.ny * wo, 3, '#fff1b0', 1 - age / p.l); } // bright licks for texture
+    for (const p of P.fl) { const age = t - p.tb; if (age < 0 || age > p.l) continue; const k = age / p.l, [x0, y0] = pp(p, age), wo = Math.sin(age * 14 + p.ph) * p.wb * age, fl = .85 + .15 * Math.sin(t * 40 + p.ph); glow(fr, x0 + p.nx * wo, y0 + p.ny * wo, (12 + 84 * E.oC(k)) * p.s * fl, FLAME_PAL[Math.round(k * .95 * 23)], .42 * (1 - k) ** .7); }
+    for (let i = 0; i < 90; i++) { const p = P.fl[(i * 6) % P.fl.length], age = t - p.tb; if (age < 0 || age > p.l * .8) continue; const [x0, y0] = pp(p, age), [x1, y1] = pp(p, Math.max(0, age - .03)), wo = Math.sin(age * 14 + p.ph) * p.wb * age; streak(fr, x1 + p.nx * wo, y1 + p.ny * wo, x0 + p.nx * wo, y0 + p.ny * wo, 3, '#fff1b0', 1 - age / p.l); } // bright licks for texture
     if (br > 0) { glow(fr, mx, my - 10, 70, '#fff3c0', .8 * br); glow(fr, mx, my - 30, 120, '#ffb347', .5 * br); }
     for (const s of P.T) {
       const at = P.hit[s], tau = t - at, main = s === 'D';
@@ -1237,7 +1246,7 @@ anim({
 anim({
   key: 'kofin', group: null, name: 'Knockout finisher', who: '', atk: 'jegg_pomegranate', move: 'Juicy Burst', dur: 1.7,
   setup(S, R) {
-    const g = S.g.D, cols = 3, rows = 4, pts = [], [ux, uy] = S.rotv(0, 1); // (ux, uy): toward the attacker, in the card's upright space
+    const g = S.g.D, cols = 3, rows = LOW ? 3 : 4, pts = [], [ux, uy] = S.rotv(0, 1); // (ux, uy): toward the attacker, in the card's upright space
     for (let j = 0; j <= rows; j++) for (let i = 0; i <= cols; i++) { const edge = i === 0 || j === 0 || i === cols || j === rows; pts.push([i / cols * 100 + (edge ? 0 : rr(R, -9, 9)), j / rows * 100 + (edge ? 0 : rr(R, -7, 7))]); }
     const P2 = (i, j) => pts[j * (cols + 1) + i], tris = [];
     for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) { const a = P2(i, j), b = P2(i + 1, j), c = P2(i + 1, j + 1), d = P2(i, j + 1); if ((i + j) % 2) tris.push([a, b, c], [a, c, d]); else tris.push([a, b, d], [b, c, d]); }

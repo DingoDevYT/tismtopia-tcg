@@ -13,8 +13,13 @@ function rbNext() {
   const [k, img] = rbQ.entries().next().value; rbQ.delete(k);
   // the DOM is rebuilt all the time, so the result goes to every copy of this art on screen now, not just the one that queued it
   const done = url => { RB[k] = url; for (const i of document.querySelectorAll('img[data-art]:not([data-rb])')) if (i.dataset.art === k) { if (url) i.src = url; i.dataset.rb = url ? '1' : 'x'; } rbBusy = rbQ.size ? setTimeout(rbNext) : 0; };
-  try { rbPaint(img).toBlob(b => done(b ? URL.createObjectURL(b) : ''), 'image/jpeg', .92); } catch (e) { console.warn('rainbow', k, e); done(''); }
+  const paint = () => { try { rbPaint(img).toBlob(b => { done(b ? URL.createObjectURL(b) : ''); if (b && rbCache) rbCache.then(c => c?.put(rbKey(k), new Response(b))).catch(() => {}); }, 'image/jpeg', .92); } catch (e) { console.warn('rainbow', k, e); done(''); } };
+  if (!rbCache) return paint();
+  rbCache.then(c => c?.match(rbKey(k))).then(r => r ? r.blob().then(b => done(URL.createObjectURL(b))) : paint()).catch(paint); // painted on an earlier visit: no repaint
 }
+// Finished repaints are kept in the Cache API (bump rb-v1 when rbPaint changes), so each art is painted once per device, not once per launch.
+const rbCache = typeof caches !== 'undefined' && typeof isSecureContext !== 'undefined' && isSecureContext ? caches.open('rb-v1').catch(() => null) : null;
+const rbKey = k => new Request(new URL('rb-cache/' + encodeURIComponent(k), location.href));
 // one 32-bit noise value per 2x2 cell: the same glitter speck pattern on the character and the background
 const rbHash = (x, y) => { let h = Math.imul(x, 374761393) + Math.imul(y, 668265263) | 0; h = Math.imul(h ^ h >>> 13, 1274126177); return (h ^ h >>> 16) >>> 0; };
 // pure hues (HSL s=1 l=.5) every half degree, so hsl -> rgb per pixel is three multiply-adds
