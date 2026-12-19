@@ -21,7 +21,7 @@ let ASSET_MODE = typeof location === 'undefined' || (/^(localhost|127\.0\.0\.1|\
   && !/[?&]assets=enc(&|$)/.test(location.search)) ? 'plain' : 'locked';
 // keys/index: set once the key works. url: path -> blob URL. want: paths asked for on screen, the most recent last (served first);
 // later: preloads, served once want is empty (newest first).
-const AS = { keys: null, index: null, box: null, started: false, keyP: null, url: new Map(), names: new Map(), want: new Set(), later: new Set(), bad: new Set(), busy: 0 };
+const AS = { keys: null, index: null, box: null, started: false, keyP: null, url: new Map(), names: new Map(), want: new Set(), later: new Set(), bad: new Set(), fly: new Set() };
 const AS_KEY = 'tismtopia.assetKey'; // sessionStorage: gone when the tab closes, dropped on sign-out
 
 // The URL to load an art/local/ or audio/local/ path from (anything else passes through). Locked: the blob URL once decrypted, else ''
@@ -29,7 +29,7 @@ const AS_KEY = 'tismtopia.assetKey'; // sessionStorage: gone when the tab closes
 function assetUrl(path, later) {
   if (ASSET_MODE === 'plain' || !/^(art|audio)\/local\//.test(path || '')) return path;
   const p = path.split('?')[0], u = AS.url.get(p);
-  if (u || AS.bad.has(p)) return u || '';
+  if (u || AS.bad.has(p) || AS.fly.has(p)) return u || ''; // (one already downloading isn't queued again)
   if (!later) { AS.later.delete(p); AS.want.delete(p); AS.want.add(p); } else if (!AS.want.has(p)) AS.later.add(p);
   asPump();
   return '';
@@ -39,9 +39,14 @@ const assetSrc = path => { const u = assetUrl(path); return u ? `src="${u}"` : `
 
 // ---------------- browser only ----------------
 function asPump() {
-  while (AS.index && AS.busy < 4 && (AS.want.size || AS.later.size)) {
-    const p = [...(AS.want.size ? AS.want : AS.later)].pop(); AS.want.delete(p); AS.later.delete(p); AS.busy++;
-    asLoad(p).catch(() => AS.bad.add(p)).finally(() => { AS.busy--; asPump(); }); // a failure is final for this visit: no retry storms
+  const mp3 = x => x.endsWith('.mp3');
+  while (AS.index) {
+    // a music track starts at once, and while it downloads only one other file loads beside it (no preloads): sharing the line with art held it back for minutes
+    const music = [...AS.fly].some(mp3), q = [...(AS.want.size ? AS.want : music ? [] : AS.later)], m = q.findLast(mp3);
+    if (!m && AS.fly.size >= (music ? 2 : 4)) break;
+    const p = m || q.pop(); if (!p) break;
+    AS.want.delete(p); AS.later.delete(p); AS.fly.add(p);
+    asLoad(p).catch(() => AS.bad.add(p)).finally(() => { AS.fly.delete(p); asPump(); }); // a failure is final for this visit: no retry storms
   }
 }
 async function asLoad(p) {
