@@ -1284,14 +1284,16 @@ body:has(#app[data-view="game"]) .vol-slider { display: none; }
   .vol-slider { display: none !important; z-index: 201; }
   body.vol-open .vol-slider { display: block !important; top: calc(62px + env(safe-area-inset-top)); box-shadow: var(--raise-sm), inset 0 1px 3px rgba(0, 0, 0, .18) !important; }
 }
-/* dark mode toggle (js/audio.js): same size and centre line as the speaker button, just left of the volume control */
-.theme-btn { position: fixed; top: calc(15px + env(safe-area-inset-top)); right: 192px; z-index: 201; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; color: var(--ink); }
+/* music-only mute, then the dark mode toggle (js/audio.js): same size and centre line as the speaker button, left of the volume control */
+.music-btn, .theme-btn { position: fixed; top: calc(15px + env(safe-area-inset-top)); right: 192px; z-index: 201; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; color: var(--ink); }
+.theme-btn { right: 240px; }
+.music-btn svg { width: 20px; height: 20px; }
 .theme-btn .i { width: 22px; height: 22px; }
-@media (max-width: 519.98px) { .theme-btn { right: 60px; } }
-/* a long name gives way (ellipsis) before the account pill reaches the toggle: 12px left + 8px gap + toggle and volume on the right */
-.acct { max-width: calc(100% - 252px); } .acct .profile { min-width: 0; } .acct .coin-bar { flex: none; }
-@media (max-width: 519.98px) { .acct { max-width: calc(100% - 120px); } }
-body:has(#app[data-view="game"]) :is(.vol-btn, .vol-slider, .theme-btn) { display: none !important; }
+@media (max-width: 519.98px) { .music-btn { right: 60px; } .theme-btn { right: 108px; } }
+/* a long name gives way (ellipsis) before the account pill reaches the toggle: 12px left + 8px gap + toggle, music and volume on the right */
+.acct { max-width: calc(100% - 300px); } .acct .profile { min-width: 0; } .acct .coin-bar { flex: none; }
+@media (max-width: 519.98px) { .acct { max-width: calc(100% - 168px); } }
+body:has(#app[data-view="game"]) :is(.vol-btn, .vol-slider, .theme-btn, .music-btn) { display: none !important; }
 
 /* results, pulls and battle popups */
 .victory .reward { width: 100%; margin: 14px 0 0; }

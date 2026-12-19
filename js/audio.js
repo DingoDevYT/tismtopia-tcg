@@ -5,6 +5,7 @@ const MUSIC = {
   deck: 'choose-deck', lobby: 'battle-menu', rules: 'home', battle: 'battle', winning: 'battle-winning', losing: 'battle-losing', results: 'battle-results',
 };
 let VOL = store.get('volume', 0.5); const FADE = 1400;
+let musicMuted = store.get('musicMuted', false); // the music button: music off, sound effects still on
 let musicOn = VOL > 0, unlocked = false, cur = null, curKey = '', wantKey = '', fanfaring = false, titleDone = false;
 let lastPhase = null, lastReveal = '';
 const tracks = {}; // one Audio per track, created on demand and reused
@@ -18,7 +19,7 @@ function fade(el, to, ms, done) { // timer-based so fades still finish when the 
 }
 function playLoop(key) {
   wantKey = key;
-  if (!musicOn || !unlocked || fanfaring || key === curKey) return;
+  if (!musicOn || musicMuted || !unlocked || fanfaring || key === curKey) return;
   const name = MUSIC[key]; if (!name) return;
   const next = track(name);
   if (cur && cur !== next) { const old = cur; fade(old, 0, FADE, () => old.pause()); }
@@ -27,7 +28,7 @@ function playLoop(key) {
   cur = next; curKey = key;
 }
 function fanfare(name) {
-  if (!musicOn || !unlocked) return;
+  if (!musicOn || musicMuted || !unlocked) return;
   const f = track(name); if (!f.src) return; // not decrypted yet: skipped (it would never end, and the music would wait for it)
   fanfaring = true;
   if (cur) { cur.pause(); cur.volume = 0; } curKey = '';             // fanfares cut in, no fade
@@ -127,7 +128,7 @@ document.addEventListener('visibilitychange', () => {
 });
 
 // Version shown small on the title screens, so a refresh shows whether the new code arrived. Bump the last number with every push; 1.0.0 = public, balanced release.
-const APP_VERSION = '0.1.45';
+const APP_VERSION = '0.1.46';
 // Title screen: browsers block sound until the first tap, so the game opens on the logo and that tap starts the music.
 const title = Object.assign(document.createElement('div'), { className: 'title-screen',
   innerHTML: `<img src="art/logo.png" alt="Tismtopia TCG"><p>Tap anywhere to start</p><small class="ver">v${APP_VERSION}</small>` });
@@ -159,6 +160,19 @@ volBtn.addEventListener('click', () => {
 });
 document.addEventListener('pointerdown', e => { if (document.body.classList.contains('vol-open') && !e.target.closest('.vol-slider, .vol-btn')) { document.body.classList.remove('vol-open'); volBtn.setAttribute('aria-expanded', 'false'); } }, true);
 document.body.append(volBtn);
+// Music button, left of the speaker: mutes only the music and fanfares; sound effects keep playing. A device setting, like the volume.
+// Glyphs: Game Icon Pack music-02 / no-music-02 (review/icons). The label stays put and aria-pressed carries the state.
+const NOTE = ['M4.4 2.632c.001-.479.501-.777.914-.58l.08.047 1.74 1.159a.6.6 0 0 1-.667.998c-.35-.234-.525-.35-.667-.3a.3.3 0 0 0-.08.042c-.12.09-.12.3-.12.722v1.737a1.5 1.5 0 0 1-1.5 1.5h-.3a1.2 1.2 0 0 1 0-2.4h.03c.255 0 .381 0 .466-.072l.033-.034c.072-.084.072-.21.072-.464z',
+  'M4.4 2.632c0-.479.5-.777.912-.579l.082.046 1.738 1.16a.6.6 0 0 1-.666.997l-.302-.201c-.085-.057-.128-.085-.16-.097a.3.3 0 0 0-.398.213c-.007.033-.007.084-.007.186l.001.063a.3.3 0 0 0 .102.197c.012.01.025.02.051.038l1.457 1.02a.45.45 0 0 1-.517.737l-.43-.3c-.165-.117-.248-.175-.315-.186a.3.3 0 0 0-.32.166c-.03.062-.03.163-.03.365a1.5 1.5 0 0 1-1.5 1.5h-.3a1.2 1.2 0 0 1 0-2.4h.107c.182 0 .272 0 .34-.038a.3.3 0 0 0 .116-.116c.038-.068.038-.159.038-.34 0-.1 0-.149-.014-.194a.3.3 0 0 0-.047-.09c-.028-.037-.069-.065-.15-.122l-1.344-.94a.45.45 0 0 1 .516-.738l.16.111c.355.25.533.373.677.324a.3.3 0 0 0 .079-.041c.123-.09.123-.307.123-.74']
+  .map(d => `<svg viewBox="2.02 1.99 5.97 5.97" fill="currentColor" aria-hidden="true"><path d="${d}"/></svg>`);
+const musicBtn = Object.assign(document.createElement('button'), { className: 'music-btn neu', type: 'button' });
+musicBtn.setAttribute('aria-label', 'Mute music');
+const syncMusicBtn = () => { musicBtn.innerHTML = NOTE[+musicMuted]; musicBtn.setAttribute('aria-pressed', String(musicMuted)); };
+musicBtn.addEventListener('click', () => {
+  musicMuted = !musicMuted; store.set('musicMuted', musicMuted); unlocked = true; syncMusicBtn();
+  if (musicMuted) { Object.values(tracks).forEach(t => t.pause()); curKey = ''; fanfaring = false; } else syncMusic();
+});
+syncMusicBtn(); document.body.append(musicBtn);
 
 // Dark mode toggle, left of the volume control. A device setting (not in the cloud save; Reset keeps it). index.html applies it before first paint.
 // The label stays "Dark mode" and aria-pressed carries the state (a toggle's label must not flip with it).

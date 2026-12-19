@@ -103,7 +103,7 @@
 .btn { transition: translate .5s var(--mu-pop), scale .5s var(--mu-pop), transform .12s, box-shadow .2s ease, filter .2s ease; }
 .tile { transition: translate .55s var(--mu-spring), scale .55s var(--mu-spring), box-shadow .25s ease; }
 .tile .i { transition: translate .6s var(--mu-pop), scale .6s var(--mu-pop), rotate .6s var(--mu-pop); }
-.acct .profile, .acct .coin-bar, .theme-btn, .vol-btn { transition: translate .45s var(--mu-pop), scale .45s var(--mu-pop); }
+.acct .profile, .acct .coin-bar, .theme-btn, .vol-btn, .music-btn { transition: translate .45s var(--mu-pop), scale .45s var(--mu-pop); }
 @media (hover: hover) and (pointer: fine) {
   .btn:not(:disabled):hover { translate: 0 -1px; }
   .btn.primary:not(:disabled):hover { filter: brightness(1.06) saturate(1.06); box-shadow: var(--raise-sm), inset 0 1px 0 rgba(255, 255, 255, .3), 0 6px 18px color-mix(in srgb, var(--accent-fill) 32%, transparent); }
@@ -111,12 +111,12 @@
   .hero .btn.primary:not(:disabled):hover { box-shadow: 0 6px 18px rgba(0, 0, 0, .45), 0 0 22px color-mix(in srgb, var(--accent-fill) 55%, transparent); }
   .tile:hover { translate: 0 -4px; box-shadow: 8px 10px 22px var(--sd), -6px -6px 14px var(--sl); }
   .tile:hover .i { translate: 0 -2px; scale: 1.14; rotate: -7deg; }
-  .acct .profile:hover, .theme-btn:hover, .vol-btn:hover { translate: 0 -1px; }
+  .acct .profile:hover, .theme-btn:hover, .vol-btn:hover, .music-btn:hover { translate: 0 -1px; }
 }
 .btn:active:not(:disabled) { translate: 0 0; scale: .97; transition-duration: .09s; transition-timing-function: ease-out; } /* with style.css's scale(.98): about .95 */
 .tile:active { translate: 0 0; scale: .96; box-shadow: var(--inset); transition-duration: .1s; transition-timing-function: ease-out; }
 .tile:active .i { translate: 0 0; scale: .9; rotate: 0deg; transition-duration: .1s; }
-.acct .profile:active, .theme-btn:active, .vol-btn:active { translate: 0 0; scale: .93; transition-duration: .09s; }
+.acct .profile:active, .theme-btn:active, .vol-btn:active, .music-btn:active { translate: 0 0; scale: .93; transition-duration: .09s; }
 /* the main call to action catches the light now and then */
 .hero .btn.primary { position: relative; overflow: hidden; isolation: isolate; }
 .hero .btn.primary::after { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
