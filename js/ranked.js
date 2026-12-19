@@ -1,5 +1,5 @@
 // Ranked: an Elo rating (start 1000) that moves in ranked games only. Real players (matchmaking, below) count fully, K = 32;
-// ranked bots count half, K = 16. Casual online battles and the tutorial never change it.
+// ranked bots count the same since v0.1.49 (was half, K = 16: ~55 games a tier). Casual online battles and the tutorial never change it.
 // Save key 'rank' = { r: rating, g: ranked games, w: ranked wins, pk: peak rating }, checked by cleanSave (js/cloud.js); the rating
 // is published in your profiles row's summary (js/social.js) so Social and profiles show your badge.
 // shortcut: ratings are self-reported by each client (both players update their own at game end); fine for a friends' server.
@@ -7,7 +7,7 @@
 // ---------------- pure helpers (also used by cleanSave in js/cloud.js, test/game.test.js and tools/simranked.js) ----------------
 const RK_TIERS = [['bronze', 'Bronze', 0], ['silver', 'Silver', 1000], ['gold', 'Gold', 1200], ['platinum', 'Platinum', 1400], ['diamond', 'Diamond', 1600], ['master', 'Master', 1800]];
 const RK_GLYPH = { bronze: 'circle', silver: 'four-pointed-star', gold: 'five-pointed-star', platinum: 'six-pointed-star', diamond: 'diamond', master: 'crown_a' }; // art/icons
-const RK_START = 1000, RK_MAX = 5000, RK_K = { pvp: 32, bot: 16 };
+const RK_START = 1000, RK_MAX = 5000, RK_K = { pvp: 32, bot: 32 };
 // Ranked bots, one per tier: a fixed difficulty and rating; the Captain and deck are drawn at random each fight (rkBotDeck).
 const RK_BOTS = [
   { r: 900, ps: 'Plays the first thing it can and blocks with whoever is in front.' },
@@ -273,9 +273,9 @@ function viewRanked() {
   return `${header('Ranked')}<div class="rk-wrap">
     <section class="neu me-rank tcol-${k}"><div class="r1">${rkBadge(R.r, 'lg')}<div><b class="tier">${name}</b><span class="rt">${R.r} <small>rating</small></span></div>${pfpAvatar(myPfp(), ' md')}</div>
       <div class="prog"><div class="progress"><i style="width:${rkPct(R.r, s).toFixed(1)}%"></i></div><span>${s.hi ? `${s.hi - R.r} to ${s.next} (${s.hi})` : 'Top tier'} · ${R.g} ranked game${R.g === 1 ? '' : 's'}${R.g ? ` · best ${R.pk}` : ''}</span></div>
-      <div class="rk-note">${ICON.bot}<span><b>Bot games count half.</b> Games against real players count fully. Friend battles never change your rating.</span></div></section>
+      <div class="rk-note">${ICON.bot}<span><b>Bot and player games both count fully.</b> Friend battles never change your rating.</span></div></section>
     <section class="neu rk-pvp"><div class="r1"><span class="ico">${soIc('pawns')}</span><div><b>Ranked match</b><small>A real player near your rating</small></div></div>${pvp}</section>
-    <div class="lbl2">${ICON.bot}Ranked bots · counts half</div>
+    <div class="lbl2">${ICON.bot}Ranked bots</div>
     <div class="rk-tiers">${RK_BOTS.map((b, i) => { const [tk, tn, lo] = RK_TIERS[i];
       return `<div class="rk-tier neu tcol-${tk}">${i === lvl ? '<span class="rec">Your level</span>' : ''}<div class="who"><span class="avatar rk-botav">${ICON.bot}</span>${rkBadge(lo)}</div>
         <div><div class="nm"><b>${tn} Bot</b><small>· ${b.r}</small></div><div class="ps">${b.ps}</div><div class="dk">Random Captain, ${deckOf(i)}</div></div>
@@ -385,7 +385,7 @@ function rkApply(g, won) {
 function rkForfeit(won) { const g = state; if (!g?.rk || g.phase === 'over' || rk.settled === g || !Number.isFinite(g.players[1 - me].rating)) return ''; return ` Ranked: ${rkSigned(rkApply(g, won))}.`; }
 function rkBox(r) {
   const after = r.before + r.d, i = rkTierIx(after), [k, name] = RK_TIERS[i], s = rkSpan(after), from = rkPct(Math.min(r.before, after), s), to = rkPct(Math.max(r.before, after), s);
-  return `<div class="rating-box neu-in tcol-${k}"><div class="r1">${rkBadge(after)}<div class="n">${name} <s>${r.before} →</s> ${after}<small>${r.kind === 'bot' ? `vs. the ${RK_TIERS[r.tier][1]} Bot: counts half` : 'vs. a real player: counts fully'}</small></div><span class="${r.d >= 0 ? 'up' : 'dn'}">${rkSigned(r.d)}</span></div>
+  return `<div class="rating-box neu-in tcol-${k}"><div class="r1">${rkBadge(after)}<div class="n">${name} <s>${r.before} →</s> ${after}<small>${r.kind === 'bot' ? `vs. the ${RK_TIERS[r.tier][1]} Bot` : 'vs. a real player'}</small></div><span class="${r.d >= 0 ? 'up' : 'dn'}">${rkSigned(r.d)}</span></div>
     <div class="progress"><i style="width:${from.toFixed(1)}%"></i><u class="${r.d >= 0 ? 'up' : 'dn'}" style="width:${(to - from).toFixed(1)}%;margin-left:${from.toFixed(1)}%"></u></div>
     <div class="pl"><span>${name}${i ? ' ' + s.lo : ''}</span><span>${s.hi ? `${s.hi - after} to ${s.next}` : 'Top tier'}</span></div></div>`;
 }

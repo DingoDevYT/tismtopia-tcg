@@ -407,7 +407,7 @@ new Function(['cards-data', 'card-overrides', 'cards', 'assets', 'render', 'terr
   ok([[0, 'bronze'], [999, 'bronze'], [1000, 'silver'], [1199, 'silver'], [1200, 'gold'], [1399, 'gold'], [1400, 'platinum'], [1600, 'diamond'], [1799, 'diamond'], [1800, 'master'], [5000, 'master']].every(([r, k]) => RK_TIERS[rkTierIx(r)][0] === k), 'tier boundaries');
   ok(RK_BOTS.map(b => b.r).join() === '900,1100,1300,1500,1700,1900' && RK_TIERS.length === RK_BOTS.length, 'one bot per tier at 900..1900');
   const s0 = rkNew(), w = rkSettle(s0, { kind: 'pvp', opp: 1000, won: true }), l = rkSettle(w, { kind: 'bot', opp: 1300, won: false });
-  ok(s0.r === 1000 && w.r === 1016 && w.g === 1 && w.w === 1 && w.pk === 1016 && l.r === 1016 + rkDelta(1016, 1300, false, 16) && l.g === 2 && l.w === 1 && l.pk === 1016, 'settle: rating, games, wins, peak');
+  ok(s0.r === 1000 && w.r === 1016 && w.g === 1 && w.w === 1 && w.pk === 1016 && l.r === 1016 + rkDelta(1016, 1300, false, 32) && l.g === 2 && l.w === 1 && l.pk === 1016, 'settle: rating, games, wins, peak');
   for (const res of [undefined, null, {}, { kind: 'practice', opp: 1000, won: true }, { kind: 'casual', opp: 1000, won: false }, { kind: 'pvp', won: true }, { kind: '__proto__', opp: 1, won: true }])
     ok(rkSettle(s0, res) === s0, 'unranked games never change the rating: ' + JSON.stringify(res));
   ok(rkSettle({ r: 5, g: 0, w: 0, pk: 5 }, { kind: 'pvp', opp: 3000, won: false }).r === 5 && rkSettle({ r: 4999, g: 0, w: 0, pk: 4999 }, { kind: 'pvp', opp: 0, won: true }).r === 4999, 'rating stays within 0..5000');
