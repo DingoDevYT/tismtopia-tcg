@@ -446,12 +446,12 @@ function streakFx(from, to) {
 // each is gone before the next (same spot), and .toss draws over a later splash or Super cut-in so neither can hide it.
 const coinToss = heads => { bannerQ = bannerQ.then(async () => {
   const d = Object.assign(document.createElement('div'), { className: `toss ${heads ? 'heads' : 'tails'}`, innerHTML: `<div class="coin">${heads ? ICON.main : ICON.point}</div><b>${heads ? 'Heads!' : 'Tails'}</b>` });
-  fxLayer.append(d); await sleep(1500); d.remove();
+  fxLayer.append(d); if (typeof sfx === 'function') sfx('coinFlip'); await sleep(1500); d.remove();
 }); };
 function coinFlip(s) {
   const d = Object.assign(document.createElement('div'), { className: 'coinflip',
     innerHTML: `<div class="coin">${ICON.main}</div><b>${s.turn === me ? 'You go first!' : `${esc(s.players[s.turn].name)} goes first`}</b>` });
-  fxLayer.append(d); setTimeout(() => d.remove(), 2300);
+  fxLayer.append(d); if (typeof sfx === 'function') sfx('coinFlip'); setTimeout(() => d.remove(), 2300);
 }
 // A layer pinned over a board element (shield, die), sized to it so its contents can use cqw.
 function overlayOn(el, html, cls) {
@@ -515,8 +515,7 @@ async function attackAnim(e, ev) {
       const shield = overlayOn(defEl, `<div class="shield">${ICON.def}<b>${r.def}</b></div>`, 'shield-on');
       floatText(atkEl, `${e.move} ${r.atk}`, 'atk', 0, ICON.atk);
       await run.impact;
-      shield.classList.add(r.hit ? 'shatter' : 'block'); setTimeout(() => shield.remove(), 450);
-      if (!r.hit && typeof sfx === 'function') sfx('colorlessAttackSmall');
+      shield.classList.add(r.hit ? 'shatter' : 'block'); setTimeout(() => shield.remove(), 450); // (its sound plays from the animation: js/audio.js hitSfx)
       if (absorbed) floatText(defEl, `${absorbed} blocked`, 'blocked', 0, ICON.def);
       spillFx(r, hits, tp, defEl, ev);
       await run.ready;

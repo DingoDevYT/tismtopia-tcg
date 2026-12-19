@@ -78,18 +78,29 @@ const sfxPool = {}; // finished sound elements are reused, not a new Audio per b
 const sfx = (name, loop) => { if (!musicOn || !unlocked) return; const u = assetUrl(`audio/local/sfx/${name}.wav`); if (!u) return; const pool = (sfxPool[name] ||= []); let a = pool.find(x => x.ended || (x.paused && !x.loop)); if (a) { if (a.src !== new URL(u, location.href).href) a.src = u; a.currentTime = 0; } else if (pool.length < 4) pool.push(a = new Audio(u)); else a = new Audio(u); a.volume = Math.min(1, VOL * 1.3); a.loop = !!loop; a.play().catch(() => {}); return a; };
 let drumAudio = null; // the drumroll loops for the whole aura cutscene, then stops on the reveal
 const stopRoll = () => { if (drumAudio) { drumAudio.pause(); drumAudio = null; } };
+// Attack and effect sounds, played by js/attackfx.js at each animation's impact: the element of the move's animation, sized by its damage.
+const HIT_EL = { fire: 'fire', lava: 'fire', water: 'water', frost: 'water', zap: 'lightning', laser: 'lightning', thorn: 'grass', feather: 'grass',
+  holy: 'psychic', starfall: 'psychic', stare: 'psychic', howl: 'psychic', shadow: 'darkness', nightdust: 'darkness', blade: 'metal', pierce: 'metal', shield: 'metal', gun: 'metal',
+  bite: 'fighting', pounce: 'fighting', charge: 'fighting', heavy: 'fighting', barrage: 'fighting', bonk: 'colorless', toss: 'colorless', butter: 'colorless', super: 'colorless' };
+const HIT_FX = { blocked: 'metalAttackSmall', kofin: 'knockoutInAttack_002', heal: 'heal', drain: 'specialCondition_on_Confused', boredom: 'specialCondition_on_Asleep' };
+let lastHit = 0; // a hit sound just played: the generic thud from the state diff below stays quiet
+function hitSfx(key, n = 0) {
+  const el = HIT_EL[key], name = HIT_FX[key] || (el && `${el}Attack${key === 'super' || n >= 4 ? 'Big' : n >= 2 || key === 'heavy' ? 'Medium' : 'Small'}`);
+  if (name) { lastHit = Date.now(); sfx(name); }
+}
 let prev = null, prevOpen = '';
 function syncSfx() {
   if (ui.view === 'game' && game) {
     const snap = { turn: game.turn, turnNo: game.turnNo, hands: game.players.map(p => p.hand.length), fx: game.players.map(p => p.effects.length),
-      fields: game.players.map(p => p.field.map(f => f.hp)), bore: game.players.map(p => p.bore) };
+      fields: game.players.map(p => p.field.map(f => f.hp)), bore: game.players.map(p => p.bore), terr: game.players.map(p => p.terrain || '') };
     if (prev) {
       if (snap.turnNo !== prev.turnNo || snap.turn !== prev.turn) sfx(snap.turn === me ? 'PlayerTurnBegin' : 'OpponentTurnBegin');
       const lostHp = snap.fields.flat().reduce((a, b) => a + b, 0) < prev.fields.flat().reduce((a, b) => a + b, 0);
       const fainted = snap.fields.some((f, i) => f.length < prev.fields[i].length);
       if (fainted) sfx('knockOut_002');
-      else if (lostHp) sfx(prev.fields.flat().reduce((a, b) => a + b, 0) - snap.fields.flat().reduce((a, b) => a + b, 0) >= 4 ? 'colorlessAttackBig' : 'colorlessAttackSmall');
+      else if (lostHp) { if (Date.now() - lastHit > 3000) sfx(prev.fields.flat().reduce((a, b) => a + b, 0) - snap.fields.flat().reduce((a, b) => a + b, 0) >= 4 ? 'colorlessAttackBig' : 'colorlessAttackSmall'); }
       else if (snap.fields.some((f, i) => f.length > prev.fields[i].length)) sfx('pokemonPlay');
+      else if (snap.terr.some((t, i) => t && t !== prev.terr[i])) { sfx('evolution'); if (snap.terr.every(Boolean)) setTimeout(() => sfx('lightningAttackMedium'), 700); } // a Terrain lands; with both down, the Clash crackles
       else if (snap.fx.some((n, i) => n > prev.fx[i])) sfx('PlayTrainer');
       else if (snap.bore.some((n, i) => n > prev.bore[i])) sfx('damageToken');
       else if (snap.hands[me] > prev.hands[me]) sfx('cardDraw');
@@ -114,7 +125,8 @@ render = function () { renderNoMusic(); syncMusic(); syncSfx(); };
 // and a loop that was wanted before it was decrypted starts when it arrives.
 addEventListener('asset-key', () => {
   ['ui_button_1', 'cardDraw', 'PlayerTurnBegin', 'OpponentTurnBegin', 'pokemonPlay', 'PlayTrainer', 'damageToken', 'colorlessAttackSmall', 'colorlessAttackBig', 'knockOut_002',
-    'packopen_4_ripopen', 'packopen_6_A_cardflip', 'packopen_11_rarereveal', 'packopen_2_handreveal', 'packopen_10_drumroll', 'versus_rewards_2_barfillsparkle', 'ui_reward_coinreward']
+    'packopen_4_ripopen', 'packopen_6_A_cardflip', 'packopen_11_rarereveal', 'packopen_2_handreveal', 'packopen_10_drumroll', 'versus_rewards_2_barfillsparkle', 'ui_reward_coinreward',
+    'coinFlip', 'evolution', ...Object.values(HIT_FX), ...[...new Set(Object.values(HIT_EL))].flatMap(e => ['Small', 'Medium', 'Big'].map(s => `${e}Attack${s}`))]
     .forEach(n => assetUrl(`audio/local/sfx/${n}.wav`, true));
   assetUrl('audio/local/title.mp3');
 });
@@ -128,7 +140,7 @@ document.addEventListener('visibilitychange', () => {
 });
 
 // Version shown small on the title screens, so a refresh shows whether the new code arrived. Bump the last number with every push; 1.0.0 = public, balanced release.
-const APP_VERSION = '0.1.46';
+const APP_VERSION = '0.1.47';
 // Title screen: browsers block sound until the first tap, so the game opens on the logo and that tap starts the music.
 const title = Object.assign(document.createElement('div'), { className: 'title-screen',
   innerHTML: `<img src="art/logo.png" alt="Tismtopia TCG"><p>Tap anywhere to start</p><small class="ver">v${APP_VERSION}</small>` });

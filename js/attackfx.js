@@ -1341,6 +1341,7 @@ function play(key, els, opt = {}) {
   const stop = () => { if (!live) return; live = false; cancelAnimationFrame(raf); S.destroy(); end(); };
   frame(); setTimeout(stop, a.dur / sp * 1000 + 40); AttackFX.last = { key, S }; // last: the running stage, for debugging and frame captures
   const at = s => new Promise(r => setTimeout(r, Math.max(0, s) / sp * 1000));
+  if (typeof hitSfx === 'function') at(IMP[key] ?? .4).then(() => { if (live) hitSfx(key, opt.dmg ?? opt.n); }); // its sound lands with the hit (js/audio.js); a skipped one stays silent
   return { impact: at(IMP[key] ?? .4), ready: Promise.race([done, at(a.dur - (opt.tail ?? .35))]), done, stop };
 }
 return { CFG, ANIMS, byKey, Stage, pick, pickWhy, after, play, IMP };
