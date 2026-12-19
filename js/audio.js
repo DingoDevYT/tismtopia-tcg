@@ -88,22 +88,24 @@ function hitSfx(key, n = 0) {
   const el = HIT_EL[key], name = HIT_FX[key] || (el && `${el}Attack${key === 'super' || n >= 4 ? 'Big' : n >= 2 || key === 'heavy' ? 'Medium' : 'Small'}`);
   if (name) { lastHit = Date.now(); sfx(name); }
 }
+// Card effects and meters, played by js/app.js as each one lands: Boredom counters on / off, Creativity up / down, Actions up / down, an Effect removed.
+const FX_SND = { bore: ['damageToken', 'damageTokenRemoved'], goof: ['ui_reward_trainerchallenge_star1', 'specialCondition_on_Confused'], act: ['energyAttach', 'ui_checkbox_off'], purge: ['cardSlide_002', 'cardSlide_002'] };
+const fxSfx = (kind, n = 1) => { if (FX_SND[kind]) sfx(FX_SND[kind][n < 0 ? 1 : 0]); };
 let prev = null, prevOpen = '';
 function syncSfx() {
   if (ui.view === 'game' && game) {
     const snap = { turn: game.turn, turnNo: game.turnNo, hands: game.players.map(p => p.hand.length), fx: game.players.map(p => p.effects.length),
-      fields: game.players.map(p => p.field.map(f => f.hp)), bore: game.players.map(p => p.bore), terr: game.players.map(p => p.terrain || '') };
+      fields: game.players.map(p => p.field.map(f => f.hp)), bore: game.players.map(p => p.bore),
+      ready: game.players[me].goof >= (CARD[game.players[me].captain]?.goof || 99), danger: game.players[me].bore >= BORE_MAX - 3 };
+    // (cards played, Items, Terrains, draws, abilities and meter changes sound from js/app.js as their animations land: fxSfx, hitSfx)
     if (prev) {
       if (snap.turnNo !== prev.turnNo || snap.turn !== prev.turn) sfx(snap.turn === me ? 'PlayerTurnBegin' : 'OpponentTurnBegin');
       const lostHp = snap.fields.flat().reduce((a, b) => a + b, 0) < prev.fields.flat().reduce((a, b) => a + b, 0);
       const fainted = snap.fields.some((f, i) => f.length < prev.fields[i].length);
       if (fainted) sfx('knockOut_002');
       else if (lostHp) { if (Date.now() - lastHit > 3000) sfx(prev.fields.flat().reduce((a, b) => a + b, 0) - snap.fields.flat().reduce((a, b) => a + b, 0) >= 4 ? 'colorlessAttackBig' : 'colorlessAttackSmall'); }
-      else if (snap.fields.some((f, i) => f.length > prev.fields[i].length)) sfx('pokemonPlay');
-      else if (snap.terr.some((t, i) => t && t !== prev.terr[i])) { sfx('evolution'); if (snap.terr.every(Boolean)) setTimeout(() => sfx('lightningAttackMedium'), 700); } // a Terrain lands; with both down, the Clash crackles
-      else if (snap.fx.some((n, i) => n > prev.fx[i])) sfx('PlayTrainer');
-      else if (snap.bore.some((n, i) => n > prev.bore[i])) sfx('damageToken');
-      else if (snap.hands[me] > prev.hands[me]) sfx('cardDraw');
+      if (snap.ready && !prev.ready) setTimeout(() => sfx('ui_reward_questlevelup_nextlevel'), 1900); // your Super is ready (after the Creativity has flown to the meter)
+      if (snap.danger && !prev.danger) setTimeout(() => sfx('specialCondition_on_Paralyze'), 1900); // your Boredom just entered the danger zone
     }
     prev = snap;
   } else prev = null;
@@ -126,7 +128,7 @@ render = function () { renderNoMusic(); syncMusic(); syncSfx(); };
 addEventListener('asset-key', () => {
   ['ui_button_1', 'cardDraw', 'PlayerTurnBegin', 'OpponentTurnBegin', 'pokemonPlay', 'PlayTrainer', 'damageToken', 'colorlessAttackSmall', 'colorlessAttackBig', 'knockOut_002',
     'packopen_4_ripopen', 'packopen_6_A_cardflip', 'packopen_11_rarereveal', 'packopen_2_handreveal', 'packopen_10_drumroll', 'versus_rewards_2_barfillsparkle', 'ui_reward_coinreward',
-    'coinFlip', 'evolution', ...Object.values(HIT_FX), ...[...new Set(Object.values(HIT_EL))].flatMap(e => ['Small', 'Medium', 'Big'].map(s => `${e}Attack${s}`))]
+    'coinFlip', 'evolution', 'attackSequencePoints_002', 'AchievementPopup', 'ui_reward_questlevelup_nextlevel', 'specialCondition_on_Paralyze', ...Object.values(FX_SND).flat(), ...Object.values(HIT_FX), ...[...new Set(Object.values(HIT_EL))].flatMap(e => ['Small', 'Medium', 'Big'].map(s => `${e}Attack${s}`))]
     .forEach(n => assetUrl(`audio/local/sfx/${n}.wav`, true));
   assetUrl('audio/local/title.mp3');
 });
@@ -140,7 +142,7 @@ document.addEventListener('visibilitychange', () => {
 });
 
 // Version shown small on the title screens, so a refresh shows whether the new code arrived. Bump the last number with every push; 1.0.0 = public, balanced release.
-const APP_VERSION = '0.1.47';
+const APP_VERSION = '0.1.48';
 // Title screen: browsers block sound until the first tap, so the game opens on the logo and that tap starts the music.
 const title = Object.assign(document.createElement('div'), { className: 'title-screen',
   innerHTML: `<img src="art/logo.png" alt="Tismtopia TCG"><p>Tap anywhere to start</p><small class="ver">v${APP_VERSION}</small>` });

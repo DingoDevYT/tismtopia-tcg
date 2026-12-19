@@ -609,6 +609,7 @@ const fxCtr = el => { const r = el.getBoundingClientRect(); return [r.left + r.w
 // Cards entering your hand fly out of the deck counter face down, flip edge-on and land face up (staggered); the opponent's hop into their row face down.
 function flyDraw(cards, mine) {
   const deckEl = $app.querySelector('.mid .deckn'), [x0, y0] = deckEl ? fxCtr(deckEl) : [0, 0];
+  if (typeof sfx === 'function') cards.forEach((c, j) => setTimeout(() => sfx(mine ? 'cardDraw' : 'cardSlide_002'), calm ? 0 : j * 180)); // one per card, with the stagger
   cards.forEach((c, j) => {
     c.classList.remove('pend'); c.style.setProperty('--dd', `${j * 0.18}s`);
     if (calm) return c.classList.add(mine ? 'dfade' : 'odraw');
@@ -703,6 +704,7 @@ function causeLander(ev) {
   return {
     pend,
     land(st) {
+      if (typeof fxSfx === 'function') fxSfx(st.kind, st.n); // (a draw sounds as its cards fly: flyDraw)
       if (st.kind === 'goof' || st.kind === 'bore') {
         const k = mk(st.p, st.kind), v = (shown.get(k) ?? game.players[st.p][st.kind] - st.n) + st.n; shown.set(k, v);
         const m = calm ? hudEl(st.p)?.querySelector(`.meter.${st.kind}`) : setMeter(st.p, st.kind, v);
@@ -726,14 +728,19 @@ async function postAnimate(ev, prev, s) {
     const n = P.now.length, el = P.pi === me ? $app.querySelector('.hand') : hudEl(P.pi)?.querySelector('.meters');
     setTimeout(() => floatText(el, `+${n} card${n > 1 ? 's' : ''}`, 'draw', 0, ICON.draw), P.pi === me && !calm ? (0.8 + (n - 1) * 0.18) * 1000 : 0);
   }
+  const snd = typeof sfx === 'function' ? sfx : () => {}, fsnd = typeof fxSfx === 'function' ? fxSfx : () => {}, cardSnd = c => (c?.type === 'terrain' ? 'evolution' : c?.type === 'evil' ? 'darknessAttackSmall' : c?.type === 'character' ? 'pokemonPlay' : 'PlayTrainer');
   for (const e of ev) {
     if (e.k === 'play') {
       flash(e.zone === 'field' ? fieldEl(e.p, e.i) : $app.querySelector(`.fxc[data-who="${whoOf(e.p)}"][data-i="${e.i}"]`), e.zone === 'field' ? 'slam' : 'pop', 700);
+      snd(e.zone === 'field' ? 'pokemonPlay' : cardSnd(CARD[s.players[e.p].effects[e.i]?.id]));
     }
     if (e.k === 'cast') {
       const c = CARD[e.id];
       // Only Instants and Terrains show big (the opponent's held long enough to read); Characters and timed Items just land on the table.
-      if (c.type !== 'captain') { if (isInstant(c) || c.type === 'terrain') await splash(e.id, castTag(c), e.p !== me ? LINGER : 0); }
+      if (c.type !== 'captain') { if (isInstant(c) || c.type === 'terrain') {
+        snd(cardSnd(c)); if (c.type === 'terrain' && s.players[1 - e.p].terrain) setTimeout(() => snd('lightningAttackMedium'), 700); // a Clash starts: it crackles
+        await splash(e.id, castTag(c), e.p !== me ? LINGER : 0);
+      } }
       else { // a Captain's Super had its cut-in; this is the bump on the Captain itself
         const cap = hudEl(e.p)?.querySelector('.cap'), target = ev.some(x => x.k === 'meter' && x.p !== e.p) ? 1 - e.p : e.p; // shake whoever it hit
         flash(cap, 'pop', 700); floatText(cap, 'Super!', 'super', 0, ICON.super); flash(hudEl(target), 'hit', 450);
@@ -742,15 +749,17 @@ async function postAnimate(ev, prev, s) {
     }
     if (e.k === 'coin') coinToss(e.heads);
     if (e.k === 'declare') floatText(fieldEl(e.p, e.i), `${e.move} ${e.power}`, 'atk', 0, ICON.atk);
-    if (e.k === 'move' && e.i != null) floatText(fieldEl(e.p, e.i), e.name, 'atk', 0, ICON.atk);
+    if (e.k === 'move' && e.i != null) { floatText(fieldEl(e.p, e.i), e.name, 'atk', 0, ICON.atk); snd('attackSequencePoints_002'); } // an ability goes off
     if (e.src && ['meter', 'actions', 'purge'].includes(e.k)) continue; // a card effect: its cause -> effect step below shows it
-    if (e.k === 'purge') floatText($app.querySelector(`.side:nth-child(${e.p === me ? 4 : 2})`), `${CARD[e.id].name} removed`, 'blocked', 0, ICON.forever);
-    if (e.k === 'actions') { flash(pips, 'bump', 600); floatText(pips, `${e.n > 0 ? '+' : '−'}${Math.abs(e.n)} Action${Math.abs(e.n) > 1 ? 's' : ''}`, 'act', stack(pips), ICON.action); }
+    if (e.k === 'purge') { floatText($app.querySelector(`.side:nth-child(${e.p === me ? 4 : 2})`), `${CARD[e.id].name} removed`, 'blocked', 0, ICON.forever); fsnd('purge'); }
+    if (e.k === 'actions') { flash(pips, 'bump', 600); floatText(pips, `${e.n > 0 ? '+' : '−'}${Math.abs(e.n)} Action${Math.abs(e.n) > 1 ? 's' : ''}`, 'act', stack(pips), ICON.action); fsnd('act', e.n); }
     if (e.k === 'meter') {
+      if (!(e.key === 'bore' && ev.some(x => x.k === 'attack')) && !(e.key === 'goof' && ev.some(x => x.k === 'turn'))) fsnd(e.key, e.n); // (an attack's spill and the turn's own Creativity already sound)
       const h = hudEl(e.p);
       flash(h?.querySelector(`.meter.${e.key}`), 'bump', 600); flash(h?.querySelector(`.meter.${e.key}`), 'hl', 1400);
       floatText(h?.querySelector('.meters'), `${e.n > 0 ? '+' : '−'}${Math.abs(e.n)} ${e.key === 'goof' ? 'Creativity' : 'Boredom'}`, e.key, stack(h), ICON[e.key]);
     }
+    if (e.k === 'ramp') snd('AchievementPopup');
     if (e.k === 'ramp') banner(`Late game!<small>3 ${ICON.action}Actions a turn from now on</small>`, 'turn');
     if (e.k === 'fatigue') { const h = hudEl(e.p); floatText(h?.querySelector('.meters'), 'Deck empty!', 'bore', stack(h), ICON.draw); }
     if (e.k === 'turn') {
