@@ -113,6 +113,35 @@ function renderTerrain(c, cls, o, fin, layers) {
     <div class="dio-text"><p class="dio-eff">${tfmt(eff)}</p>${cl ? `<div class="dio-div"><i></i><span>${ICON.clash}Clash</span><i></i></div><p class="dio-clash">${tfmt(cl)}</p>` : ''}</div>${/rare holo"/.test(fin) ? '' : layers}</div></div>`; // rare holo shines in the window, other finishes over the card
 }
 
+// Item cards (the Token design): a round medal in the Item's own colour (the whole card takes that hue) holding a piece of its OC's art
+// (art/local/item-*.webp, encrypted like card art) or, where there's no clean single illustration, a Game Icon Pack glyph (art/icons);
+// the name on a banner, the rule hanging from the top of its box and the OC line at its foot. One name size for every Item. Review page: review/item-cards.html.
+// id: [colour, glyph, OC, has art]
+const ITEM_LOOK = {
+  item_wifi_password: ['#d9ddff', 'wi-fi', 'Grim', 1], item_brain_dump: ['#d6e3ff', 'message-02'], item_here_comes_sun: ['#ffe1ad', 'sun', 'Atlas', 1],
+  item_u2_flyover: ['#cfe6ff', 'plane', 'U-2', 1], item_hidden_blade: ['#f8d3d8', 'dagger', 'Poinsettia', 1], item_bee_swarm: ['#fff0bd', 'bug', 'Bee Boy', 1],
+  item_reasonable_take: ['#e2dcf6', 'drink-03', 'Mare', 1], item_nap_time: ['#ffdfe6', 'rest', 'Sage', 1], item_wiffle_soup: ['#ffe3c9', 'bowl', 'Wiffle'],
+  item_butter: ['#fff0c4', 'bread-02', 'Wiffle'], item_evening_coil_v2: ['#e0dcf5', 'night', 'Vesper', 1], item_wont_let_rest_v2: ['#ffdcdc', 'clock', 'Fenrik', 1],
+  item_deity_form_v2: ['#ffe6c4', 'crown', 'Atlas', 1], item_anxious_duo_v2: ['#f3d6d6', 'thunderstorm', 'Enoch and Son'], item_pollen_season_v2: ['#ffe0ec', 'flower-02', 'Wiffle'],
+  item_nicer_mondays_v2: ['#e4e0f4', 'calendar', 'Monday'], item_entity_form_v2: ['#dfdde9', 'ghost', 'Orpheus'], item_pocket_sand: ['#f5e4c3', 'wind'],
+  item_spring_cleaning: ['#dbf1ff', 'paintbrush'], item_ban_hammer: ['#f0e1cf', 'hammer-02'], item_server_wipe: ['#e2dcff', 'pc-host', 'Tictac', 1],
+};
+const ibold = s => s.replace(/([+−-]\d+ (?:Actions?|Boredom|Creativity|power|armour)|(?:Boredom|Creativity) [+−-]\d+|(?:lose|[Gg]ain) \d+ (?:Creativity|Boredom)|\d+ damage|\d+ more Action|[Dd]raw (?:a|\d+) cards?|[Dd]estroy|[Tt]ake a random card)/g, '<b>$1</b>');
+const ICON_DIR = typeof document === 'undefined' ? 'art/icons/' : new URL('art/icons/', document.baseURI).href; // absolute: a url() in a CSS variable resolves against the stylesheet using it (css/)
+const itemNameFs = () => Math.min(8.2, 70 / Math.max(...CARDS.filter(t => t.type === 'bit').map(t => nameEm(t.name)))).toFixed(2);
+function renderItem(c, cls, o, fin, layers) {
+  const L = ITEM_LOOK[c.id], [hue, g, oc, art] = L || ['#ffe7a0', 'card'], t = c.text.replace(/\s+/g, ' ').trim(), i = L ? t.indexOf('. ') : -1; // our Items open with the OC line
+  const flav = i > 0 ? t.slice(0, i + 1) : '', rule = (i > 0 ? t.slice(i + 2) : t).replace(/^\d+ uses?:\s*/i, '').replace(/^./, ch => ch.toUpperCase()); // "N uses:" lives in the badge
+  const turns = o.turns ?? c.dur, uses = o.uses ?? c.uses;
+  const tag = isInstant(c) ? `${ICON.instant}Instant` : uses ? `${ICON.uses}${uses} use${uses > 1 ? 's' : ''}` : `${ICON.time}${turns} turn${turns > 1 ? 's' : ''}`;
+  return `<div class="card k-bit${cls}${fin ? (/rare ultra/.test(fin) ? ' holo masked' : ' holo') : ''}" style="--bg:${hue};${o.style || ''}"${o.attrs ? ' ' + o.attrs : ''}${fin} data-id="${c.id}"><div class="frame">
+    <span class="it-cost" title="Actions to play">${(c.cost ?? 1) ? `${ICON.action}<b>${c.cost ?? 1}</b>` : '<b class="free">FREE</b>'}</span><span class="it-kind">Item</span>
+    <div class="it-medal"><i class="it-rays"></i><span class="it-g"><i style="--m:url(${ICON_DIR}${g}.svg)"></i></span>${art ? `<img class="it-art" ${assetSrc(`art/local/item-${c.id}.webp`)} alt="" onerror="this.remove()">` : ''}</div>
+    <div class="it-banner"><span style="font-size:${itemNameFs()}cqw">${c.name}</span></div><span class="it-badge">${tag}</span>
+    <div class="it-box"><p class="it-rule">${ibold(rule)}</p>${flav ? `<p class="it-flav">${flav}</p>` : ''}</div>
+    <div class="it-foot"><span>${oc ? `OC: ${oc}` : LABEL.bit}</span>${archChip(c)}</div>${layers}</div></div>`;
+}
+
 function renderCard(c, o = {}) {
   const cls = o.cls ? ' ' + o.cls : '', style = (o.style ? ` style="${o.style}"` : '') + (o.attrs ? ' ' + o.attrs : '');
   if (!c) return `<div class="card back${cls}"${style}><div class="frame"></div></div>`;
@@ -134,6 +163,7 @@ function renderCard(c, o = {}) {
   const fin = /\bv-full\b/.test(cls) ? ' data-rarity="rare ultra" data-supertype="pokémon"' : /\bv-rev\b/.test(cls) ? ' data-rarity="reverse holo"' : /\bv-holo\b/.test(cls) ? ' data-rarity="rare holo"' : '';
   const layers = fin ? '<div class="holo__shine"></div><div class="holo__glare"></div>' : '';
   if (c.type === 'terrain') return renderTerrain(c, cls, o, fin, layers);
+  if (c.type === 'bit') return renderItem(c, cls, o, fin, layers);
   return `<div class="card k-${kind}${cls}${fin ? (/rare ultra/.test(fin) ? ' holo masked' : ' holo') : ''}"${style}${fin} data-id="${c.id}"><div class="frame"${tv ? ` style="${tv}"` : ''}>
     <div class="head"><span class="name" style="--nem:${nameEm(c.name)}">${c.name}</span>${c.type !== 'captain' ? `<span class="pc chip" title="Actions to play">${(c.cost ?? 1) ? `${ICON.action}<b>${c.cost ?? 1}</b>` : '<b class="free">FREE</b>'}</span>` : ''}<span class="type">${ICON[kind]}</span></div>
     <div class="art">${art}${/rare holo"/.test(fin) ? layers : ''}${chips}</div>

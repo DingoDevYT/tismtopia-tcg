@@ -85,7 +85,7 @@ CARDS.push(
   { id: 'item_ban_hammer', type: 'bit', name: 'Ban Hammer', cost: 3, dur: 1, rarity: 'R', onPlay: [['kill', 'strong']],
     text: 'A mod has spoken. Destroy your opponent’s Character with the most HP.' },
   { id: 'item_server_wipe', type: 'bit', name: 'Server Wipe', cost: 4, dur: 1, rarity: 'R', onPlay: [['dmgAll', 3], ['bore', 'opp', 1]],
-    text: 'Someone pressed the wrong button. 3 damage to each of your opponent’s Characters, and opponent +1 Boredom.' },
+    text: 'Tictac pressed the wrong button. 3 damage to each of your opponent’s Characters, and opponent +1 Boredom.' },
   // Terrains (replace Evils): permanent, one per player; while both players have one, each works by its Clash text instead.
   // One per archetype (Dec 2026), each from that archetype's OCs. Their art is drawn in code (js/terrain-scenes.js): a side view on the
   // card, a top-down view on the board. tint: [light, mid, deep], the card's palette (light and mid also draw the fallback scene).

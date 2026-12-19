@@ -3,7 +3,7 @@
 // decrypts in the browser only for signed-in members of the Tismtopia Discord (the key is in the asset_keys table, readable only by them).
 // Workflow: after changing art or audio (tools/apply-cards.js, editor.html uploads, new tracks), run this, then commit assets/.
 //
-// Inputs: every card's art (c.art in js/cards-data.js + js/card-overrides.js, ?query dropped), art/local/pack-*.png, everything under audio/local/.
+// Inputs: every card's art (c.art in js/cards-data.js + js/card-overrides.js, ?query dropped), art/local/pack-*.png, art/local/item-*.webp, everything under audio/local/.
 // Key: review/asset-key.txt (base64 of 32 bytes; review/ is never committed). Each file -> assets/<name>.bin, where
 //   name = first 32 hex of HMAC-SHA256(key, path)            (path = e.g. "art/local/jegg_aj.png"; hides the file name)
 //   .bin = IV (12 bytes) ‖ AES-256-GCM ciphertext ‖ tag (16 bytes), with the path as additional data (a file moved to another name fails)
@@ -29,7 +29,7 @@ function inputs() {
   vm.runInNewContext(read('js/cards-data.js') + '\n;\n' + read('js/card-overrides.js') + ';this.A = [...CAPTAINS, ...CARDS]', x);
   const walk = d => fs.readdirSync(path.join(root, d), { withFileTypes: true }).flatMap(e => (e.isDirectory() ? walk(`${d}/${e.name}`) : [`${d}/${e.name}`]));
   const art = x.A.map(c => c.art && c.art.split('?')[0]).filter(a => a && a.startsWith('art/local/'));
-  const all = [...new Set([...art, ...walk('art/local').filter(f => /^art\/local\/pack-[\w-]+\.png$/.test(f)), ...walk('audio/local')])].sort();
+  const all = [...new Set([...art, ...walk('art/local').filter(f => /^art\/local\/(pack-[\w-]+\.png|item-[\w-]+\.webp)$/.test(f)), ...walk('audio/local')])].sort(); // item-*: the OC art on Item medals (js/render.js ITEM_LOOK)
   const missing = all.filter(f => !fs.existsSync(path.join(root, f)));
   if (missing.length) console.warn('Not on this PC (skipped):\n  ' + missing.join('\n  '));
   return all.filter(f => !missing.includes(f));

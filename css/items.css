@@ -1,0 +1,39 @@
+/* Item cards: the Token design (js/render.js renderItem), sized in cqw like every card. Every colour comes from the Item's own hue (--bg),
+   so frame, medal rim, banner and ink always match. Review page: review/item-cards.html. */
+.card.k-bit { --bg: #ffe7a0;
+  --it-hi: oklch(from var(--bg) .96 calc(c * 1.1) h); --it-mid: oklch(from var(--bg) .85 min(.12, calc(c * 2.6 + .03)) h); --it-deep: oklch(from var(--bg) .7 min(.15, calc(c * 3.4 + .05)) h);
+  --it-rim: oklch(from var(--bg) .56 min(.15, calc(c * 3.4 + .05)) h); --it-ink: oklch(from var(--bg) .3 min(.1, calc(c * 2.2 + .04)) h); }
+.card.k-bit .frame, .card.mini.k-bit .frame { display: block; padding: 0; gap: 0; border-radius: 5.5cqw;
+  background: repeating-linear-gradient(135deg, rgba(255, 255, 255, .1) 0 1.2cqw, transparent 1.2cqw 2.4cqw), linear-gradient(180deg, var(--it-hi), var(--it-mid) 50%, var(--it-deep));
+  box-shadow: inset 0 0 0 1.1cqw rgba(255, 255, 255, .5), inset 0 0 0 1.6cqw color-mix(in oklch, var(--it-ink) 30%, transparent), 0 2.4cqw 5.5cqw rgba(15, 10, 0, .38); }
+.card.k-bit .frame::before { content: none; }
+.it-cost { position: absolute; z-index: 4; left: 4cqw; top: 4cqw; display: inline-flex; align-items: center; gap: .5cqw; padding: .9cqw 2.6cqw .9cqw 1.8cqw; border-radius: 99px;
+  font-size: 6.2cqw; font-weight: 900; line-height: 1; color: #fff; background: #2b2f45; }
+.it-cost .i { width: 5cqw; height: 5cqw; color: #ffd21e; }
+.it-cost .free { font-size: 4.4cqw; letter-spacing: .3cqw; }
+.it-kind { position: absolute; z-index: 4; right: 4.4cqw; top: 5cqw; padding: 1cqw 2.4cqw 1.1cqw; border-radius: 99px; font-size: 3.7cqw; font-weight: 900; letter-spacing: .5cqw;
+  text-transform: uppercase; line-height: 1; color: var(--it-hi); background: var(--it-ink); }
+/* the medal: same place on every card; OC art covers it, else the glyph sits centred on flat rays */
+.it-medal { position: absolute; z-index: 1; left: 50%; top: 9cqw; width: 58cqw; aspect-ratio: 1; translate: -50% 0; border-radius: 50%; overflow: hidden; background: var(--bg);
+  box-shadow: 0 0 0 1.4cqw #fff, 0 0 0 2.6cqw var(--it-rim), 0 0 0 3.1cqw color-mix(in oklch, var(--it-ink) 45%, transparent), 0 2cqw 4cqw rgba(30, 20, 0, .3); }
+.it-rays { position: absolute; inset: 0; background: repeating-conic-gradient(from 3deg, var(--it-hi) 0 9deg, var(--bg) 9deg 18deg); }
+.it-g { position: absolute; inset: 21%; filter: drop-shadow(.75cqw 0 0 var(--it-ink)) drop-shadow(-.75cqw 0 0 var(--it-ink)) drop-shadow(0 .75cqw 0 var(--it-ink)) drop-shadow(0 -.75cqw 0 var(--it-ink))
+  drop-shadow(0 1.4cqw 0 color-mix(in oklch, var(--it-ink) 35%, transparent)); }
+.it-g i { position: absolute; inset: 0; -webkit-mask: var(--m) center / contain no-repeat; mask: var(--m) center / contain no-repeat;
+  background: linear-gradient(165deg, oklch(from var(--bg) .8 min(.19, calc(c * 4 + .09)) h) 15%, oklch(from var(--bg) .52 min(.2, calc(c * 4 + .1)) h) 85%); }
+.it-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+/* name banner, how-long badge, the rule box (rule from the top, OC line on the bottom), the foot */
+.it-banner { position: absolute; z-index: 3; left: 3.2cqw; right: 3.2cqw; top: 62cqw; height: 11cqw; display: flex; align-items: center; justify-content: center; filter: drop-shadow(0 .9cqw 1cqw rgba(40, 25, 0, .35)); }
+.it-banner::before { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, #fffdf6, var(--it-hi)); clip-path: polygon(0 0, 100% 0, 95.5% 50%, 100% 100%, 0 100%, 4.5% 50%); }
+.it-banner span { position: relative; font-weight: 900; line-height: 1; white-space: nowrap; color: var(--it-ink); }
+.it-badge { position: absolute; z-index: 3; left: 50%; top: 74.2cqw; translate: -50% 0; display: inline-flex; align-items: center; gap: 1cqw; padding: 1cqw 2.8cqw 1cqw 2cqw; border-radius: 99px;
+  font-size: 3.8cqw; font-weight: 900; line-height: 1; white-space: nowrap; color: #fff; background: #2b2f45; }
+.it-badge .i { width: 3.8cqw; height: 3.8cqw; color: #ffd21e; }
+.it-box { position: absolute; z-index: 3; left: 5cqw; right: 5cqw; top: 81.4cqw; bottom: 9.8cqw; padding: 3cqw 3.4cqw 2.6cqw; border-radius: 2.4cqw; background: #fffdf7;
+  box-shadow: inset 0 0 0 .5cqw color-mix(in oklch, var(--it-rim) 45%, transparent); display: grid; grid-template-rows: 1fr auto; align-items: start; gap: 1cqw; text-align: left; }
+.it-box p { margin: 0; }
+.it-rule { font-size: 5.9cqw; font-weight: 700; line-height: 1.2; color: #2a2f45; }
+.it-rule b { font-weight: 900; color: #b33a2c; }
+.it-flav { font-size: 4.1cqw; font-weight: 600; font-style: italic; line-height: 1.2; color: color-mix(in oklch, var(--it-ink) 70%, #fff); }
+.it-foot { position: absolute; z-index: 3; left: 6cqw; right: 6cqw; bottom: 3.6cqw; display: flex; justify-content: space-between; align-items: center; gap: 2cqw;
+  font-size: 3.1cqw; font-weight: 900; letter-spacing: .3cqw; text-transform: uppercase; line-height: 1; color: var(--it-ink); opacity: .85; }
