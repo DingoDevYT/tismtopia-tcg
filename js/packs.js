@@ -67,8 +67,12 @@ function viewPacks() {
   </div>${tabbar('packs')}`;
 }
 
-// Edge colour of a card in the stack, by its stars (pullLook, js/odds.js): 1★+ glint so you can peek before revealing.
+// Edge material of a card in the stack, by its stars (pullLook, js/odds.js): 1★+ shine so you can peek before revealing.
+// css/foil-edges.css: each deck card stands on 16 edge faces (4 sides + 3 per rounded corner), each card behind the reveal shows its
+// edge band, and the revealed 1★+ card gets a foil rim over its printed border.
 const edgeOf = c => pullLook(c).edge;
+const EDGE_FACES = '<i></i>'.repeat(16), EDGE_BAND = '<i class="band"><i></i></i>';
+const foilRim = c => { const e = edgeOf(c); return e ? `<i class="foil ${e}" aria-hidden="true"><i></i><i></i></i>` : ''; };
 let cineTimer = null;
 function viewOpen() {
   const o = ui.open, P = PACKS.find(p => p.id === o.pack);
@@ -78,11 +82,11 @@ function viewOpen() {
     <button class="btn sm" data-act="tear-now">Tap to open</button></div>`;
   if (o.stage === 'deck') { const fresh = o.fresh; o.fresh = false; return `<div class="open-stage deck-stage${fresh ? ' from-pack' : ''}">
     <p class="open-hint">Spin the stack to peek at the edges</p>
-    <div class="stack-wrap">${fresh ? `<div class="tear-zone torn pack-leave" style="--tear:1"><div class="rays"></div><div class="pack3d"><div class="pack-back"></div><div class="inner-cards">${[4, 3, 2, 1, 0].map(k => `<i style="--k:${k}"></i>`).join('')}</div>${packArt(P, 'big body')}${packArt(P, 'big strip')}<div class="pack-shade"></div></div></div>` : ''}<div class="deck3d" data-act="noop"><div class="deck-rot">${o.cards.map((c, k) => `<div class="dc ${edgeOf(c)}" style="--z:${(o.cards.length - k) * 7}px"></div>`).join('')}</div></div></div>
+    <div class="stack-wrap">${fresh ? `<div class="tear-zone torn pack-leave" style="--tear:1"><div class="rays"></div><div class="pack3d"><div class="pack-back"></div><div class="inner-cards">${[4, 3, 2, 1, 0].map(k => `<i style="--k:${k}"></i>`).join('')}</div>${packArt(P, 'big body')}${packArt(P, 'big strip')}<div class="pack-shade"></div></div></div>` : ''}<div class="deck3d" data-act="noop"><div class="deck-rot">${o.cards.map((c, k) => `<div class="dc ${edgeOf(c)}" style="--z:${(o.cards.length - k) * 7}px">${EDGE_FACES}</div>`).join('')}</div></div></div>
     <button class="btn primary" data-act="start-reveal">Reveal cards</button></div>`; }
   if (o.stage === 'reveal') {
     const cur = o.cards[o.i], c = CARD[cur.id], look = pullLook(cur), rare = !!look.bg; // background, burst and cutscene follow the stars, never the rarity letter
-    const behind = o.cards.slice(o.i + 1).map((n, k) => `<div class="stack-back ${edgeOf(n)}" style="--k:${k + 1}"></div>`).join('');
+    const behind = o.cards.slice(o.i + 1).map((n, k) => `<div class="stack-back ${edgeOf(n)}" style="--k:${k + 1}">${EDGE_BAND}</div>`).join('');
     const big = look.cine ? ' ' + look.cine : '';
     // 4 and 5 star: a charging aura cutscene on the face-down card before the reveal (tap to skip)
     if (big && !cur.cine && !calm) {
@@ -93,7 +97,7 @@ function viewOpen() {
     const fresh = o.flipFirst; o.flipFirst = false; // the first card flips over from its back
     return `<div class="open-stage reveal${rare ? ' ' + look.bg : ''}${big}${o.god ? ' god' : ''}${fresh ? ' first-flip' : ''}" data-act="next-card">
       ${starN(cur.id, cur.finish) >= 2 ? '<div class="burst"></div>' : ''}${big ? `<div class="big-rays"></div><p class="big-tag">${big === ' pull-5' ? '★★★★★ RAINBOW' : '★★★★ FULL ART'}</p>` : ''}${o.god ? '<p class="god-tag">GOD PACK</p>' : ''}
-      <div class="stack-wrap"><div class="stack" data-act="noop">${behind}${renderCard((cur.finish === 'full' || cur.finish === 'rainbow') ? { ...c, crop: null } : c, { cls: `zoom flick enter ${FINISH_CLS[cur.finish]}` })}${fresh ? '<div class="flip-back"></div>' : ''}</div></div>
+      <div class="stack-wrap"><div class="stack" data-act="noop">${behind}${renderCard((cur.finish === 'full' || cur.finish === 'rainbow') ? { ...c, crop: null } : c, { cls: `zoom flick enter ${FINISH_CLS[cur.finish]}` }).replace(/<\/div>\s*$/, foilRim(cur) + '</div>')}${fresh ? '<div class="flip-back"></div>' : ''}</div></div>
       <p class="pull-tag">${cur.isNew ? '<span class="new">NEW</span>' : ''}${starsOf(cur.id, cur.finish)}${cur.finish !== 'normal' ? ` · ${FINISH_NAME[cur.finish]}` : ''}</p>
       <p class="open-hint">Flick for the next card (${o.i + 1}/${o.cards.length})</p></div>`;
   }
@@ -157,7 +161,9 @@ document.addEventListener('pointermove', e => {
     setVars(el, { '--dry': ry + 'deg', '--drx': rx + 'deg' }); drag.cur = [ry, rx];
   } else {
     const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
-    setVars(el, { '--dx': dx * 0.8 + 'px', '--dy': dy * 0.25 + 'px', '--ry': Math.max(-28, Math.min(28, (x - 0.5) * 40 + dx * 0.05)) + 'deg', '--rx': Math.max(-24, Math.min(24, (0.5 - y) * 34)) + 'deg', '--mx': Math.max(0, Math.min(100, x * 100)) + '%', '--my': Math.max(0, Math.min(100, y * 100)) + '%', '--fx': Math.max(0, Math.min(1, x)), '--fy': Math.max(0, Math.min(1, y)), '--fc': Math.min(1, Math.hypot(x - 0.5, y - 0.5) * 2), '--co': 1 });
+    const ry = Math.max(-28, Math.min(28, (x - 0.5) * 40 + dx * 0.05)) + 'deg', rx = Math.max(-24, Math.min(24, (0.5 - y) * 34)) + 'deg';
+    if (el.parentElement?.classList.contains('stack')) setVars(el.parentElement, { '--srx': rx, '--sry': ry }); // the cards behind tilt with it (css/foil-edges.css)
+    setVars(el, { '--dx': dx * 0.8 + 'px', '--dy': dy * 0.25 + 'px', '--ry': ry, '--rx': rx, '--mx': Math.max(0, Math.min(100, x * 100)) + '%', '--my': Math.max(0, Math.min(100, y * 100)) + '%', '--fx': Math.max(0, Math.min(1, x)), '--fy': Math.max(0, Math.min(1, y)), '--fc': Math.min(1, Math.hypot(x - 0.5, y - 0.5) * 2), '--co': 1 });
   }
 });
 document.addEventListener('pointerup', e => {
@@ -165,7 +171,7 @@ document.addEventListener('pointerup', e => {
   const { kind, el } = drag, dx = e.clientX - drag.x0, v = Math.abs(dx) / Math.max(1, performance.now() - drag.t0);
   if (kind === 'tear') el.style.setProperty('--tear', 0);
   else if (kind === 'deck') { deckRot = drag.cur || deckRot; drag = null; return; }
-  else { el.classList.remove('held'); if (Math.abs(dx) > 90 || (v > 0.6 && Math.abs(dx) > 30)) { drag = null; flick(dx < 0 ? -1 : 1); return; } for (const k of ['--dx', '--dy', '--rx', '--ry', '--mx', '--my', '--fx', '--fy', '--fc', '--co']) el.style.removeProperty(k); }
+  else { el.classList.remove('held'); if (Math.abs(dx) > 90 || (v > 0.6 && Math.abs(dx) > 30)) { drag = null; flick(dx < 0 ? -1 : 1); return; } for (const k of ['--dx', '--dy', '--rx', '--ry', '--mx', '--my', '--fx', '--fy', '--fc', '--co']) el.style.removeProperty(k); for (const k of ['--srx', '--sry']) el.parentElement?.style.removeProperty(k); }
   drag = null;
 });
 

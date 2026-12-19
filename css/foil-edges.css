@@ -1,0 +1,185 @@
+/* Card edges and foil rims for pack opening (js/packs.js draws the markup; mockups in review/card-edges).
+   One material per rarity (.edge-gold 1★ / .edge-holo 2★ / .edge-rev 3★ / .edge-full 4★ / .edge-rainbow 5★; no class = paper) feeds:
+     1. the deck: every face-down card stands on 16 real edge faces (4 sides + 3 facets per rounded corner), lit from the deck's
+        turn (--drx / --dry): a face flares as it turns toward you, and its highlight slides along it as you tilt the other way;
+     2. the stack behind the revealed card: each card's printed rim is its edge band; the stack sways and tilts with the card
+        (--srx / --sry on .stack) and the band's highlights travel round it;
+     3. the revealed card (1★ and up): a foil rim over its printed white border (the card's padding ring, never the art or text),
+        multi-band for foils, a bevelled metal frame for gold; its colour and sheen follow the card's tilt (--rx / --ry).
+   Only transform and opacity change with tilt or time; gradients and masks are painted once. Reduced motion: no loops (bottom). */
+
+/* ---------- materials ---------- */
+.dc, .stack-back, .foil {
+  --e-stops: #fdfdfb, #e5e7ed 24%, #ffffff 50%, #e2e5eb 76%, #fdfdfb;   /* along an edge / round a rim */
+  --e-run: 100%;                                                          /* length of one run of those stops on an edge face */
+  --e-iri: transparent 35%, rgba(255, 255, 255, .7) 50%, transparent 65%; /* the sheen that moves with the light */
+  --e-iri-run: 100%;
+  --e-lip: rgba(92, 100, 124, .55);                                       /* the dark lips along both corners of an edge */
+  --e-hi: rgba(255, 255, 255, .95); --e-glow: rgba(255, 255, 255, .35);   /* specular core and its halo */
+  --e-gain: .3;                                                           /* how hard the specular hits (paper is matte) */
+  --e-spark: transparent 0deg, transparent 40deg, rgba(255, 255, 255, .55) 58deg, transparent 76deg, transparent 220deg, rgba(255, 255, 255, .35) 236deg, transparent 252deg;
+}
+.edge-gold, .edge-full {
+  --e-stops: #8a5a12, #f0c75e 8%, #fff4cc 14%, #e2ad42 22%, #a8721a 31%, #f6d98a 42%, #fffbe8 49%, #d9a440 57%, #9c6814 68%, #f3cf70 80%, #fff2c2 89%, #8a5a12;
+  --e-iri: rgba(255, 236, 170, 0) 30%, rgba(255, 232, 160, .75) 50%, rgba(255, 236, 170, 0) 70%;
+  --e-lip: rgba(60, 32, 2, .8); --e-hi: #fffdf2; --e-glow: rgba(255, 206, 96, .75); --e-gain: 1;
+  --e-spark: transparent 0deg, transparent 30deg, rgba(255, 246, 210, .95) 48deg, transparent 66deg, transparent 150deg, rgba(255, 226, 150, .6) 170deg, transparent 190deg, transparent 260deg, rgba(255, 250, 225, .8) 276deg, transparent 292deg;
+}
+.edge-holo, .edge-rainbow {
+  --e-stops: #ff4f9a, #ffb43c 14%, #f2ff78 25%, #4ff0a8 38%, #3cc8ff 52%, #6d6bff 66%, #c95cff 80%, #ff4f9a;
+  --e-run: 150px;
+  --e-iri: rgba(90, 220, 255, 0) 0%, rgba(90, 220, 255, .55) 20%, rgba(170, 120, 255, .55) 40%, rgba(255, 110, 200, .55) 60%, rgba(255, 220, 110, .55) 80%, rgba(255, 220, 110, 0) 100%;
+  --e-iri-run: 110px;
+  --e-lip: rgba(40, 18, 70, .6); --e-hi: #fff; --e-glow: rgba(210, 240, 255, .7); --e-gain: 1;
+  --e-spark: transparent 0deg, rgba(255, 255, 255, 0) 24deg, rgba(255, 255, 255, .9) 40deg, transparent 56deg, transparent 120deg, rgba(160, 230, 255, .7) 136deg, transparent 152deg, transparent 214deg, rgba(255, 190, 240, .8) 230deg, transparent 246deg, transparent 300deg, rgba(255, 255, 210, .7) 316deg, transparent 332deg;
+}
+.edge-rev {
+  --e-stops: #c4c0da, #f6f5fc 12%, #d6ccf4 26%, #ffffff 40%, #c9d9f3 54%, #f1e8fc 68%, #cbc3e8 84%, #c4c0da;
+  --e-iri: rgba(255, 200, 236, 0) 10%, rgba(255, 200, 236, .55) 30%, rgba(200, 255, 236, .5) 50%, rgba(196, 212, 255, .55) 70%, rgba(196, 212, 255, 0) 90%;
+  --e-iri-run: 160px;
+  --e-lip: rgba(84, 72, 128, .5); --e-hi: #fff; --e-glow: rgba(232, 222, 255, .8); --e-gain: .85;
+  --e-spark: transparent 0deg, transparent 36deg, rgba(255, 255, 255, .85) 52deg, transparent 68deg, transparent 170deg, rgba(230, 210, 255, .6) 188deg, transparent 206deg, transparent 290deg, rgba(210, 245, 255, .6) 306deg, transparent 322deg;
+}
+.edge-full { /* gold body, spectrum sheen */
+  --e-iri: rgba(90, 220, 255, 0) 0%, rgba(90, 220, 255, .6) 20%, rgba(170, 120, 255, .6) 40%, rgba(255, 110, 200, .6) 60%, rgba(255, 240, 150, .6) 80%, rgba(255, 240, 150, 0) 100%;
+  --e-iri-run: 120px;
+}
+.edge-rainbow {
+  --e-stops: #ff4170, #ff9a3e 14%, #ffe347 28%, #52f07c 42%, #3fcfff 57%, #6f60ff 71%, #d45cff 85%, #ff4170;
+  --e-run: 130px;
+  --e-iri: rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, .55) 50%, rgba(255, 255, 255, 0) 100%;
+  --e-iri-run: 65px;
+  --e-lip: rgba(50, 10, 60, .55); --e-gain: 1.1;
+}
+
+/* ---------- 1. the deck: real edge faces ---------- */
+.deck-rot { --tx: var(--drx, 12deg); --ty: var(--dry, -25deg); --hw: calc(var(--cw, 250px) / 2); --hh: calc(var(--cw, 250px) * .7); --er: 14px; --et: 7px; }
+/* each face: --et thick (the deck's card spacing), standing behind the card's back face, at the outline point with outward normal --a */
+.dc > i { display: none; }
+@supports (width: calc(1px * cos(0deg))) { .dc > i { display: block; } } /* the placement needs CSS trig: without it, the plain backs only */
+.dc > i {
+  --ca: cos(var(--a)); --sa: sin(var(--a)); --l: calc(var(--len) + 1px);
+  position: absolute; left: 50%; top: 50%; width: var(--et); height: var(--l); margin: calc(var(--l) / -2) 0 0 calc(var(--et) / -2);
+  transform: translate(calc(var(--cx) * (var(--hw) - var(--er)) + var(--ca) * var(--er) * var(--rr)), calc(var(--cy) * (var(--hh) - var(--er)) + var(--sa) * var(--er) * var(--rr)))
+    rotate(var(--a)) rotateY(90deg) translateX(calc(var(--et) / 2));
+  backface-visibility: hidden; overflow: hidden; pointer-events: none;
+  /* light: the face's normal after the deck's turn. z = how much it faces you, p = how much it still points outward.
+     hit peaks when the face has turned ~50 degrees toward you (a light up front, off to that side) */
+  --z: calc(var(--sa) * sin(var(--tx)) - var(--ca) * sin(var(--ty)) * cos(var(--tx)));
+  --p: calc(var(--ca) * var(--ca) * cos(var(--ty)) + var(--sa) * (var(--sa) * cos(var(--tx)) + var(--ca) * sin(var(--ty)) * sin(var(--tx))));
+  --hit: clamp(0, (var(--p) * .616 + var(--z) * .788 - .76) * 4.2, 1);
+  --spec: calc(var(--hit) * var(--hit));
+  --lit: clamp(0, var(--z) * 1.6, 1);
+  --slide: calc(var(--sv, 0) * sin(var(--tx)) + var(--sh, 0) * sin(var(--ty)));
+  --lips: linear-gradient(90deg, var(--e-lip), transparent 22%, rgba(255, 255, 255, .32) 38%, transparent 56%, transparent 78%, var(--e-lip));
+  background: var(--lips), linear-gradient(180deg, var(--e-stops)) 0 0 / 100% var(--e-run);
+}
+.dc > i::before, .dc > i::after { content: ''; position: absolute; left: 0; right: 0; top: -100%; height: 300%; pointer-events: none; }
+/* the sheen: brighter as the face turns to you; slides with the tilt (on foils the colours run, like thin film) */
+.dc > i::before { background: linear-gradient(180deg, var(--e-iri)) 0 50% / 100% var(--e-iri-run);
+  opacity: calc(.15 + var(--lit) * .45 + var(--spec) * .4); translate: 0 calc(var(--slide) * -18%); }
+/* the specular streak: a hot core in a soft halo, only when the face catches the light; rides along the edge with the tilt */
+.dc > i::after { background: linear-gradient(180deg, transparent, var(--e-glow) 38%, var(--e-hi) 48.5%, var(--e-hi) 51.5%, var(--e-glow) 62%, transparent) 0 50% / 100% 120px no-repeat;
+  opacity: calc(var(--spec) * var(--e-gain)); translate: 0 calc(var(--slide) * 22%);
+  -webkit-mask: linear-gradient(90deg, transparent 4%, #000 28%, #000 72%, transparent 96%); mask: linear-gradient(90deg, transparent 4%, #000 28%, #000 72%, transparent 96%); }
+.dc > i:nth-child(1) { --a: 0deg; --cx: 1; --cy: 0; --rr: 1; --len: calc(var(--hh) * 2 - var(--er) * 2); --sv: 1; }
+.dc > i:nth-child(2) { --a: 180deg; --cx: -1; --cy: 0; --rr: 1; --len: calc(var(--hh) * 2 - var(--er) * 2); --sv: -1; }
+.dc > i:nth-child(3) { --a: -90deg; --cx: 0; --cy: -1; --rr: 1; --len: calc(var(--hw) * 2 - var(--er) * 2); --sh: 1; }
+.dc > i:nth-child(4) { --a: 90deg; --cx: 0; --cy: 1; --rr: 1; --len: calc(var(--hw) * 2 - var(--er) * 2); --sh: -1; }
+.dc > i:nth-child(n+5) { --rr: .966; --len: calc(var(--er) * .518); }
+.dc > i:nth-child(5) { --a: -15deg; --cx: 1; --cy: -1; }   .dc > i:nth-child(6) { --a: -45deg; --cx: 1; --cy: -1; }   .dc > i:nth-child(7) { --a: -75deg; --cx: 1; --cy: -1; }
+.dc > i:nth-child(8) { --a: 15deg; --cx: 1; --cy: 1; }     .dc > i:nth-child(9) { --a: 45deg; --cx: 1; --cy: 1; }     .dc > i:nth-child(10) { --a: 75deg; --cx: 1; --cy: 1; }
+.dc > i:nth-child(11) { --a: 105deg; --cx: -1; --cy: 1; }  .dc > i:nth-child(12) { --a: 135deg; --cx: -1; --cy: 1; }  .dc > i:nth-child(13) { --a: 165deg; --cx: -1; --cy: 1; }
+.dc > i:nth-child(14) { --a: -105deg; --cx: -1; --cy: -1; } .dc > i:nth-child(15) { --a: -135deg; --cx: -1; --cy: -1; } .dc > i:nth-child(16) { --a: -165deg; --cx: -1; --cy: -1; }
+/* gold and foils: the streak breathes a little even when you hold still */
+.dc:is(.edge-gold, .edge-holo, .edge-rev, .edge-full) > i::after { animation: edgeBreathe 3.2s ease-in-out infinite alternate; }
+@keyframes edgeBreathe { from { transform: translateY(-3%); } to { transform: translateY(3%); } }
+/* rainbow: the colours keep flowing, and glitter is screened into the face itself (no extra blend layer) */
+.dc.edge-rainbow > i { background: url(../vendor/holo/img/glitter.png) calc(var(--cx) * 17px + var(--cy) * 29px) 0 / 46px, var(--lips), linear-gradient(180deg, var(--e-stops)) 0 0 / 100% var(--e-run);
+  background-blend-mode: screen, normal, normal; }
+.dc.edge-rainbow > i::before { animation: edgeFlow 2.4s linear infinite; }
+@keyframes edgeFlow { to { transform: translateY(var(--e-iri-run)); } }
+
+/* ---------- 2. the stack behind the revealed card: edge bands ---------- */
+/* the stack sways like the card in front (same beat; js/packs.js sets --srx/--sry instead while you hold the card) */
+@property --srx { syntax: '<angle>'; inherits: true; initial-value: 0deg; }
+@property --sry { syntax: '<angle>'; inherits: true; initial-value: 0deg; }
+@keyframes stackSway { 0% { --srx: 6deg; --sry: -12deg; } 50% { --srx: -4deg; --sry: 4deg; } 100% { --srx: 5deg; --sry: 13deg; } }
+.reveal .stack { animation: stackSway 6s ease-in-out .35s infinite alternate; transition: --srx .35s, --sry .35s; }
+.reveal .stack:has(> .card.held) { animation: none; }
+.reveal .stack .stack-back { z-index: calc(5 - var(--k)); /* the nearest card on top */
+  transform: translate(calc(var(--k) * 4px), calc(var(--k) * 5px)) perspective(900px) rotateX(var(--srx)) rotateY(var(--sry)) translateZ(calc(var(--k) * -10px)) rotate(calc(var(--k) * 1.2deg)); }
+.stack-back { --eb: 5px; outline: 1px solid var(--e-lip); outline-offset: -1px; }
+/* the band: the card's printed rim becomes its edge, all the way round */
+.stack-back > .band { position: absolute; inset: 0; border-radius: inherit; border: var(--eb) solid transparent; pointer-events: none;
+  background: conic-gradient(from calc(var(--k, 0) * 41deg), var(--e-stops)) border-box;
+  -webkit-mask: linear-gradient(#000 0 0) padding-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) padding-box exclude, linear-gradient(#000 0 0); }
+/* highlights that travel round the band as the stack tilts (each card a little out of step, so they read as separate cards) */
+.stack-back > .band > i { position: absolute; left: 50%; top: 50%; width: 190%; aspect-ratio: 1; translate: -50% -50%;
+  background: conic-gradient(var(--e-spark)); mix-blend-mode: screen;
+  rotate: calc(sin(var(--sry, 0deg)) * 260deg - sin(var(--srx, 0deg)) * 180deg + var(--k, 0) * 29deg); }
+.stack-back > .band::before { content: ''; position: absolute; inset: calc(var(--eb) * -.62); border-radius: calc(14px - var(--eb) * .38); border: 1px solid rgba(255, 255, 255, .45); } /* bevel line */
+.stack-back::after { content: ''; position: absolute; inset: var(--eb); border-radius: calc(14px - var(--eb)); pointer-events: none;
+  box-shadow: 0 0 0 1px var(--e-lip), 0 0 0 1.6px rgba(255, 255, 255, .18); } /* the inner lip, where the edge meets the back */
+.stack-back.edge-rainbow > .band > i { animation: bandSpin 6s linear infinite; }
+@keyframes bandSpin { to { transform: rotate(360deg); } }
+
+/* ---------- 3. the revealed card: foil rim over the printed white border ---------- */
+/* the rim is the card's padding ring (--fw wide, rounded inside and out), so it never reaches the art or the text */
+.foil { --fw: 2.4cqw; --R: 5.5cqw; position: absolute; inset: 0; z-index: 9; pointer-events: none; border-radius: var(--R); padding: var(--fw);
+  --f-stops: #ff3d8b, #ffb22e 15%, #d8ff3a 29%, #2ff0a0 43%, #27c5ff 57%, #6b62ff 71%, #d35bff 85%, #ff3d8b;
+  background: conic-gradient(from 200deg, var(--f-stops));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+@supports not ((mask-composite: exclude) or (-webkit-mask-composite: xor)) { .foil { display: none; } } /* no ring mask: no rim, never a cover */
+.card.v-full > .foil { --fw: 2.2cqw; } /* full art: the art starts at 2.2cqw */
+.foil > i { position: absolute; left: 50%; top: 50%; pointer-events: none; }
+/* a: colour that runs round the rim as you tilt */
+.foil > i:first-child { width: 170%; aspect-ratio: 1; translate: -50% -50%; background: conic-gradient(var(--f-stops)); opacity: .5;
+  rotate: calc(sin(var(--ry, 0deg)) * 220deg - sin(var(--rx, 0deg)) * 150deg); }
+/* b: the sheen, a band of light that slides across as you tilt */
+.foil > i:last-child { width: 300%; height: 300%; mix-blend-mode: screen;
+  background: linear-gradient(115deg, transparent 45%, rgba(255, 255, 255, .18) 47.6%, rgba(255, 255, 255, .92) 49.6%, rgba(255, 255, 255, .92) 50.4%, rgba(255, 255, 255, .18) 52.4%, transparent 55%);
+  translate: calc(-50% + sin(var(--ry, 0deg)) * 40%) calc(-50% - sin(var(--rx, 0deg)) * 32%); }
+/* the bands: concentric lines along the rim, straight runs on the sides and arcs in the corners so they follow the rounding.
+   From the outer edge in: dark lip, bright line, colour, dark line, colour, soft bright line, colour, dark lip. */
+.foil::after { --b0: rgba(28, 10, 58, .6); --b1: rgba(255, 255, 255, .8); --b3: rgba(28, 10, 58, .38); --b4: rgba(255, 255, 255, .5);
+  --sl: var(--b0) 0 calc(var(--fw) * .08), var(--b1) calc(var(--fw) * .08) calc(var(--fw) * .17), transparent calc(var(--fw) * .17) calc(var(--fw) * .43),
+    var(--b3) calc(var(--fw) * .43) calc(var(--fw) * .5), transparent calc(var(--fw) * .5) calc(var(--fw) * .76), var(--b4) calc(var(--fw) * .76) calc(var(--fw) * .85),
+    transparent calc(var(--fw) * .85) calc(var(--fw) * .92), var(--b0) calc(var(--fw) * .92) var(--fw), transparent var(--fw);
+  --sr: transparent calc(var(--R) - var(--fw)), var(--b0) calc(var(--R) - var(--fw)) calc(var(--R) - var(--fw) * .92), transparent calc(var(--R) - var(--fw) * .92) calc(var(--R) - var(--fw) * .85),
+    var(--b4) calc(var(--R) - var(--fw) * .85) calc(var(--R) - var(--fw) * .76), transparent calc(var(--R) - var(--fw) * .76) calc(var(--R) - var(--fw) * .5),
+    var(--b3) calc(var(--R) - var(--fw) * .5) calc(var(--R) - var(--fw) * .43), transparent calc(var(--R) - var(--fw) * .43) calc(var(--R) - var(--fw) * .17),
+    var(--b1) calc(var(--R) - var(--fw) * .17) calc(var(--R) - var(--fw) * .08), var(--b0) calc(var(--R) - var(--fw) * .08) var(--R), transparent var(--R);
+  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background:
+    linear-gradient(180deg, var(--sl)) var(--R) 0 / calc(100% - var(--R) * 2) var(--fw) no-repeat,
+    linear-gradient(0deg, var(--sl)) var(--R) 100% / calc(100% - var(--R) * 2) var(--fw) no-repeat,
+    linear-gradient(90deg, var(--sl)) 0 var(--R) / var(--fw) calc(100% - var(--R) * 2) no-repeat,
+    linear-gradient(270deg, var(--sl)) 100% var(--R) / var(--fw) calc(100% - var(--R) * 2) no-repeat,
+    radial-gradient(circle at 100% 100%, var(--sr)) 0 0 / var(--R) var(--R) no-repeat,
+    radial-gradient(circle at 0 100%, var(--sr)) 100% 0 / var(--R) var(--R) no-repeat,
+    radial-gradient(circle at 0 0, var(--sr)) 100% 100% / var(--R) var(--R) no-repeat,
+    radial-gradient(circle at 100% 0, var(--sr)) 0 100% / var(--R) var(--R) no-repeat; }
+/* gold (1★): polished metal, a moulded bevel (light outer lip, groove, bright inner bevel) and glints that run round it */
+.foil.edge-gold, .foil.edge-full { background: linear-gradient(135deg, #fff0bb, #d29b34 18%, #fff6d4 33%, #b07619 50%, #f1cd6c 66%, #8c5a10 84%, #e7bd5a); }
+.foil.edge-gold > i:first-child { background: conic-gradient(var(--e-spark)); mix-blend-mode: screen; opacity: 1; }
+.foil:is(.edge-gold, .edge-full)::after { --b0: rgba(66, 36, 0, .82); --b1: rgba(255, 250, 222, .9); --b3: rgba(84, 46, 0, .55); --b4: rgba(255, 242, 196, .65); }
+/* reverse holo (3★): pearl, silver-lilac, pastel colour drifting through it */
+.foil.edge-rev { --f-stops: #d9d4ef, #ffffff 12%, #d8c9fb 26%, #f5f8ff 40%, #c6dcfb 54%, #f6e6ff 68%, #cfc4f0 84%, #d9d4ef; }
+.foil.edge-rev > i:first-child { background: conic-gradient(#ffc6e8, #c8ffe6, #c4d4ff, #f0d2ff, #ffc6e8); opacity: .55; }
+.foil.edge-rev::after { --b0: rgba(70, 58, 124, .5); --b1: rgba(255, 255, 255, .9); --b3: rgba(70, 58, 124, .3); --b4: rgba(255, 255, 255, .6); }
+/* full art (4★): the gold rim with the spectrum running through it */
+.foil.edge-full > i:first-child { background: conic-gradient(#ff3d8b, #ffb22e, #d8ff3a, #2ff0a0, #27c5ff, #6b62ff, #d35bff, #ff3d8b); mix-blend-mode: overlay; opacity: 1; }
+/* rainbow (5★): a saturated prism that keeps turning, with glitter */
+.foil.edge-rainbow { --f-stops: #ff2e63, #ff8a1f 14%, #ffe11f 28%, #3df06b 42%, #1fc8ff 57%, #5a4bff 71%, #cf3dff 85%, #ff2e63; }
+.foil.edge-rainbow > i:first-child { opacity: .6; animation: foilSpin 7s linear infinite; }
+.foil.edge-rainbow::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: url(../vendor/holo/img/glitter.png) 0 0 / 34cqw; mix-blend-mode: screen; opacity: .6; }
+@keyframes foilSpin { to { transform: rotate(360deg); } }
+
+/* ---------- reduced motion: no loops and no stack tilt; the deck still answers your spin ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .dc > i::before, .dc > i::after, .reveal .stack, .stack-back > .band > i, .foil > i { animation: none !important; }
+  .reveal .stack .stack-back { transform: translate(calc(var(--k) * 4px), calc(var(--k) * 5px)) rotate(calc(var(--k) * 1.2deg)); }
+}
