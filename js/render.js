@@ -46,6 +46,9 @@ const ICON = Object.fromEntries(Object.entries({
   pile: G('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/>'),
   sun: G('<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4"/>'),
 }).map(([k, d]) => [k, `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`]));
+// Terrain: a sun over two hills; Clash: two hills facing off under a spark
+ICON.terrain = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="17.2" cy="6.2" r="2.7"/><path d="M1.5 20.5L8.6 9.2l4.1 6.1 2.6-3.5 7.2 8.7z"/></svg>';
+ICON.clash = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 21.5L7.2 10l4 6.6v4.9zM23 21.5L16.8 10l-4 6.6v4.9z"/><path d="M12 1.2l1.25 3.4 3.4 1.25-3.4 1.25L12 10.5l-1.25-3.4-3.4-1.25 3.4-1.25z"/></svg>';
 // Social tab: Game Icon Pack "user-group" (from review/icons, see its README), inlined with its own viewBox.
 ICON.people = '<svg class="i" viewBox="1.10 1.17 7.76 7.76" aria-hidden="true"><path d="M6.206 5.593c.092.017.145.06.25.144.566.455.603 1.118.603 1.227 0 .166-.167.83-2.08.83-1.912 0-2.079-.664-2.079-.83 0-.109.036-.772.602-1.227.105-.084.158-.127.25-.144l.04-.005c.093-.007.205.04.427.138a1.9 1.9 0 0 0 1.52 0c.222-.097.334-.145.427-.138zm-4.214-.505c.093-.007.204.041.426.138l.078.034c.136.063.165.165.083.29l-.045.066a2.5 2.5 0 0 0-.433 1.348c0 .114-.099.214-.208.182-.71-.205-.792-.566-.792-.682 0-.109.035-.772.601-1.227.105-.084.158-.127.25-.144zm6.014.005c.092.017.145.06.25.144.566.455.602 1.118.602 1.227 0 .117-.083.477-.794.682-.109.032-.206-.068-.206-.182l-.004-.106a2.53 2.53 0 0 0-.431-1.242l-.044-.065c-.083-.126-.054-.228.083-.291l.077-.034c.222-.097.334-.145.427-.138zM4.979 2.8c.623 0 1.129.488 1.16 1.102q.003-.02.005-.039-.002.026-.003.05.002.026.003.05A1.164 1.164 0 1 1 4.979 2.8m-1.8-.5c.122 0 .183 0 .239.048.035.03.064.082.07.128.008.073-.044.152-.15.31a1.95 1.95 0 0 0-.313 1.282c.029.27.043.404-.039.472a.2.2 0 0 1-.036.024c-.095.05-.174.005-.333-.083A1.161 1.161 0 0 1 3.18 2.3m3.6 0a1.164 1.164 0 0 1 .562 2.182c-.159.088-.239.131-.333.082a.2.2 0 0 1-.036-.024c-.082-.068-.068-.203-.04-.472q.012-.101.011-.205c0-.398-.119-.768-.323-1.077-.105-.158-.157-.237-.148-.31a.22.22 0 0 1 .068-.128c.056-.048.117-.048.24-.048"/></svg>';
 
@@ -92,6 +95,24 @@ const nameEm = s => {
   catch { return +(s.length * .55).toFixed(2); }
 };
 
+// Terrain cards (the Diorama design): the place behind an arched window (painted by js/terrain-scenes.js; the two-mountain scene shows
+// until it is), the Terrain keystone, the cost medallion, the name on a ribbon, and the effect over its Clash text in fixed rows, so the
+// Clash line sits at the same height on every Terrain. Every Terrain name is the same size: the size the longest one needs.
+const TRIG = /^((?:Start of your (?:opponent’s )?turn)|When one of your [A-Z][\w ]*? attacks|Whenever you gain Creativity)(:|,)?\s*/i;
+const tfmt = s => { s = s.trim().replace(/^./, ch => ch.toUpperCase()); const m = s.match(TRIG); let head = '';
+  if (m) { head = `<i class="kw">${m[1].replace(/^./, ch => ch.toUpperCase())}${m[2] || ':'}</i> `; s = s.slice(m[0].length); if (m[2] !== ',') s = s.replace(/^./, ch => ch.toUpperCase()); }
+  return head + s.replace(/([+−-]\d+ (?:Actions?|Boredom|Creativity|armour|power)|\d+ (?:more|less)(?: to play)?|draw a card|flip a coin|steal \d+ Creativity|heal \d+ HP)/g, '<b>$1</b>'); };
+const terrainNameFs = () => Math.min(8.6, 70 / Math.max(...CARDS.filter(t => t.type === 'terrain').map(t => nameEm(t.name)))).toFixed(2);
+function renderTerrain(c, cls, o, fin, layers) {
+  const [t1, t2, deep] = c.tint || ['#eef3d6', '#6f9046', '#2c3d1a'], [eff, cl = ''] = c.text.split(/\s*Clash:\s*/);
+  const scene = TSCENE.replace('class="tscene"', `class="tscene" style="--t1:${t1};--t2:${t2}"`);
+  return `<div class="card k-terrain${cls}${fin ? (/rare ultra/.test(fin) ? ' holo masked' : ' holo') : ''}" style="--t1:${t1};--t2:${t2};--deep:${deep};${o.style || ''}"${o.attrs ? ' ' + o.attrs : ''}${fin} data-id="${c.id}"><div class="frame">
+    <div class="dio-win">${scene}<canvas class="tz-art" data-tz="${c.id}" aria-hidden="true"></canvas><i class="dio-glass"></i>${/rare holo"/.test(fin) ? layers : ''}</div>
+    <span class="dio-key">${ICON.terrain}Terrain</span><span class="dio-cost" title="Actions to play">${ICON.action}<b>${c.cost ?? 1}</b></span>
+    <div class="dio-ribbon"><span class="dio-name" style="--fs:${terrainNameFs()}">${c.name}</span></div>
+    <div class="dio-text"><p class="dio-eff">${tfmt(eff)}</p>${cl ? `<div class="dio-div"><i></i><span>${ICON.clash}Clash</span><i></i></div><p class="dio-clash">${tfmt(cl)}</p>` : ''}</div>${/rare holo"/.test(fin) ? '' : layers}</div></div>`; // rare holo shines in the window, other finishes over the card
+}
+
 function renderCard(c, o = {}) {
   const cls = o.cls ? ' ' + o.cls : '', style = (o.style ? ` style="${o.style}"` : '') + (o.attrs ? ' ' + o.attrs : '');
   if (!c) return `<div class="card back${cls}"${style}><div class="frame"></div></div>`;
@@ -112,6 +133,7 @@ function renderCard(c, o = {}) {
   // Foil finishes use the holo effect layers (vendor/holo/holo.css): v-holo = rare holo, v-rev = reverse holo, v-full = full-art ultra rare.
   const fin = /\bv-full\b/.test(cls) ? ' data-rarity="rare ultra" data-supertype="pokémon"' : /\bv-rev\b/.test(cls) ? ' data-rarity="reverse holo"' : /\bv-holo\b/.test(cls) ? ' data-rarity="rare holo"' : '';
   const layers = fin ? '<div class="holo__shine"></div><div class="holo__glare"></div>' : '';
+  if (c.type === 'terrain') return renderTerrain(c, cls, o, fin, layers);
   return `<div class="card k-${kind}${cls}${fin ? (/rare ultra/.test(fin) ? ' holo masked' : ' holo') : ''}"${style}${fin} data-id="${c.id}"><div class="frame"${tv ? ` style="${tv}"` : ''}>
     <div class="head"><span class="name" style="--nem:${nameEm(c.name)}">${c.name}</span>${c.type !== 'captain' ? `<span class="pc chip" title="Actions to play">${(c.cost ?? 1) ? `${ICON.action}<b>${c.cost ?? 1}</b>` : '<b class="free">FREE</b>'}</span>` : ''}<span class="type">${ICON[kind]}</span></div>
     <div class="art">${art}${/rare holo"/.test(fin) ? layers : ''}${chips}</div>

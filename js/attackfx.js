@@ -1293,7 +1293,7 @@ const NAME2 = [[/howl|shut up|noise|bark|monologue/i, 'howl', 'loud move'], [/fa
   [/surge|ether|wifi|zap|spark/i, 'zap', 'energy move'], [/hug|heal/i, 'heal', 'healing move'], [/splat|custard|cream|whip/i, 'butter', 'butter move'], [/dust|lamp|evening|coil/i, 'nightdust', 'night move'],
   [/pounce/i, 'pounce', 'pounce move'], [/swoop|gust|wind/i, 'feather', 'wind move'], [/barrage|three-way|flourish|assemble|combo/i, 'barrage', 'many hits'],
   [/sprint|tackle|tumble|zoomies|dash|kick|stomp|slider|dive|jumper/i, 'charge', 'running move'], [/spit|seed|toss|throw|tapioca|drip|delivery|paperwork|clippers/i, 'toss', 'thrown move']];
-const ARCH = { Butter: 'butter', Bird: 'feather', Dragon: 'fire', Demonic: 'shadow', Machine: 'laser', Cat: 'pounce', Beast: 'bite', Star: 'starfall', Night: 'nightdust' };
+const ARCH = { Yummy: 'butter', Butter: 'butter', Bird: 'feather', Dragon: 'fire', Demonic: 'shadow', Machine: 'laser', Cat: 'pounce', Beast: 'bite', Star: 'starfall', Night: 'nightdust' };
 const opsOf = m => [].concat(m.onHit || [], m.ops || []);
 const opKeys = m => opsOf(m).map(o => Array.isArray(o) ? o[0] : o);
 function pickWhy(c, m) {

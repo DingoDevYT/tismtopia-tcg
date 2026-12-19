@@ -87,34 +87,38 @@ CARDS.push(
   { id: 'item_server_wipe', type: 'bit', name: 'Server Wipe', cost: 4, dur: 1, rarity: 'R', onPlay: [['dmgAll', 3], ['bore', 'opp', 1]],
     text: 'Someone pressed the wrong button. 3 damage to each of your opponent’s Characters, and opponent +1 Boredom.' },
   // Terrains (replace Evils): permanent, one per player; while both players have one, each works by its Clash text instead.
-  { id: 'terrain_whipped_wonderland', type: 'terrain', name: 'Whipped Wonderland', cost: 5, rarity: 'R', attackIf: 'Butter', onAttack: [['actions', 'me', 1]],
-    clash: { mod: { 'cost:Butter': -1 } },
-    text: 'When one of your Butters attacks: +1 Action this turn. Clash: your Butters cost 1 less to play.' },
-  { id: 'terrain_chaotic_battlefield', type: 'terrain', name: 'Chaotic Battlefield', cost: 4, rarity: 'R', mod: { allAtk: 2 },
-    clash: { onClash: [['wipe']], leave: true },
-    text: 'Every Character on both sides gets +2 power. Clash: every Character is defeated, then this leaves.' },
-  // One per Captain theme (Nov 2026). tint: the placeholder scene's [sky, shapes] colours until real art exists.
-  { id: 'terrain_starfall_observatory', type: 'terrain', name: 'Starfall Observatory', cost: 4, rarity: 'R', mod: { goofBonus: 1 }, tint: ['#c9d4ff', '#2b3a8c'],
+  // One per archetype (Dec 2026), each from that archetype's OCs. Their art is drawn in code (js/terrain-scenes.js): a side view on the
+  // card, a top-down view on the board. tint: [light, mid, deep], the card's palette (light and mid also draw the fallback scene).
+  { id: 'terrain_whipped_wonderland', type: 'terrain', name: 'Whipped Wonderland', cost: 5, rarity: 'R', attackIf: 'Yummy', onAttack: [['actions', 'me', 1]], tint: ['#ffe9d6', '#c98446', '#5c3318'],
+    clash: { mod: { 'cost:Yummy': -1 } },
+    text: 'When one of your Yummies attacks: +1 Action this turn. Clash: your Yummies cost 1 less to play.' },
+  { id: 'terrain_cherry_valley', type: 'terrain', name: 'Cherry Valley', cost: 4, rarity: 'R', attackIf: 'Bird', onAttack: [['flip', [['ready']], []]], tint: ['#ffe3ee', '#c25b85', '#5a2140'],
+    clash: { attackIf: 'Bird', onAttack: [['goof', 'me', 1]] },
+    text: 'When one of your Birds attacks, flip a coin. Heads: it can move again this turn. Clash: when one of your Birds attacks, +1 Creativity.' },
+  { id: 'terrain_gummy_shallows', type: 'terrain', name: 'The Gummy Shallows', cost: 4, rarity: 'R', mod: { def: 1, if: 'Dragon' }, tint: ['#d6f6f0', '#2995ab', '#0f4a57'],
+    clash: { attackIf: 'Dragon', onAttack: [['healAll', 1]] },
+    text: 'Your Characters get +1 armour while you have a Dragon on the field. Clash: when one of your Dragons attacks, your other Characters heal 1 HP.' },
+  { id: 'terrain_fiery_abyss', type: 'terrain', name: 'Fiery Abyss', cost: 5, rarity: 'R', attackIf: 'Demonic', onAttack: [['bore', 'opp', 1]], tint: ['#ffd9c2', '#9a2614', '#1b0a0a'],
+    clash: { mod: { atk: 1, if: 'Demonic' } },
+    text: 'When one of your Demonics attacks: opponent +1 Boredom. Clash: your attacks get +1 power while you have a Demonic on the field.' },
+  { id: 'terrain_server_room', type: 'terrain', name: 'Server Room', cost: 5, rarity: 'R', mod: { actions: 1, if: 'Machine' }, tint: ['#d3f5e6', '#1d5e4a', '#06201a'],
+    clash: { attackIf: 'Machine', onAttack: [['draw', 'me', 1]] },
+    text: 'Start of your turn: +1 Action while you have a Machine on the field. Clash: when one of your Machines attacks, draw a card.' },
+  { id: 'terrain_rainy_shelter', type: 'terrain', name: 'Rainy Shelter', cost: 4, rarity: 'R', attackIf: 'Cat', onAttack: [['bore', 'me', -1]], tint: ['#dde6f2', '#3b4a60', '#161c25'],
+    clash: { onTurnStart: [['bore', 'me', -1]] },
+    text: 'When one of your Cats attacks: your Boredom -1. Clash: start of your turn: your Boredom -1.' },
+  { id: 'terrain_overgrown_fields', type: 'terrain', name: 'Overgrown Fields', cost: 4, rarity: 'R', mod: { atk: 1, if: 'Beast' }, tint: ['#eef3d6', '#6f9046', '#2c3d1a'],
+    clash: { attackIf: 'Beast', onAttack: [['goof', 'me', 1]] },
+    text: 'Your attacks get +1 power while you have a Beast on the field. Clash: when one of your Beasts attacks, +1 Creativity.' },
+  { id: 'terrain_genesis', type: 'terrain', name: 'The Genesis', cost: 4, rarity: 'R', mod: { goofBonus: 1, if: 'Star' }, tint: ['#e7d6ff', '#3d2a7c', '#0b0a23'],
     clash: { onTurnStart: [['goof', 'me', 1]] },
-    text: 'Whenever you gain Creativity, gain 1 more. Clash: start of your turn: +1 Creativity.' },
-  { id: 'terrain_rust_yard', type: 'terrain', name: 'Rust Yard', cost: 4, rarity: 'R', mod: { def: 1 }, tint: ['#f0d2b8', '#8a3f1c'],
-    clash: { onOppTurnStart: [['bore', 'opp', 1]] },
-    text: 'Your Characters get +1 armour. Clash: start of your opponent’s turn: opponent +1 Boredom.' },
-  { id: 'terrain_group_chat', type: 'terrain', name: 'The Group Chat', cost: 4, rarity: 'R', onTurnStart: [['draw', 'me', 1]], tint: ['#d7f0ff', '#2f6f9a'],
-    clash: { onTurnStart: [['draw', 'me', 1], ['draw', 'opp', 1]] },
-    text: 'Start of your turn: draw a card. Clash: start of your turn: both players draw a card.' },
-  { id: 'terrain_casino_floor', type: 'terrain', name: 'Casino Floor', cost: 3, rarity: 'R', onTurnStart: [['flip', [['actions', 'me', 1]], []]], tint: ['#ffe9a8', '#7a1d2c'],
-    clash: { onTurnStart: [['flip', [['bore', 'opp', 1]], []]] },
-    text: 'Start of your turn: flip a coin. Heads: +1 Action. Clash: heads gives opponent +1 Boredom instead.' },
-  { id: 'terrain_night_market', type: 'terrain', name: 'Night Market', cost: 4, rarity: 'R', onTurnStart: [['bore', 'me', -1]], tint: ['#e2d3f7', '#45286b'],
-    clash: { onOppTurnStart: [['goof', 'opp', -1]] },
-    text: 'Start of your turn: your Boredom -1. Clash: start of your opponent’s turn: opponent -1 Creativity.' },
-  { id: 'terrain_server_room', type: 'terrain', name: 'Server Room', cost: 5, rarity: 'R', mod: { actions: 1 }, tint: ['#d3f5e6', '#1d5e4a'],
-    clash: { onTurnStart: [['draw', 'me', 1]] },
-    text: 'Start of your turn: +1 Action. Clash: start of your turn: draw a card instead.' },
+    text: 'Whenever you gain Creativity, gain 1 more while you have a Star on the field. Clash: start of your turn: +1 Creativity.' },
+  { id: 'terrain_darkside_moon', type: 'terrain', name: 'Darkside of the Moon', cost: 4, rarity: 'R', attackIf: 'Night', onAttack: [['goof', 'opp', -1], ['goof', 'me', 1]], tint: ['#e8e0ca', '#2a2a3c', '#0b0b12'],
+    clash: { mod: { def: 1, if: 'Night' } },
+    text: 'When one of your Night Characters attacks: steal 1 Creativity. Clash: your Characters get +1 armour while you have a Night Character on the field.' },
 );
 // Every starter deck gets its Captain's Terrain, 2 copies in place of its 2 Hidden Blades.
-const STARTER_TERRAIN = { captain_xee: 'terrain_starfall_observatory', captain_snazzyrhyno: 'terrain_chaotic_battlefield', captain_rotgrease: 'terrain_rust_yard' };
+const STARTER_TERRAIN = { captain_xee: 'terrain_genesis', captain_snazzyrhyno: 'terrain_rainy_shelter', captain_rotgrease: 'terrain_darkside_moon' };
 for (const d of STARTERS) { const t = STARTER_TERRAIN[d.captain]; if (t && d.cards.item_hidden_blade === 2) { delete d.cards.item_hidden_blade; d.cards[t] = 2; } }
 const STARTER = STARTERS[0];
 
@@ -125,7 +129,7 @@ const RULES = [
   ['Starting out', 'A coin flip picks who goes first. First player: 5 cards, and on turn one no draw, no +1 Creativity and only 1 Action. Second player: 6 cards.', 'turn', 'Going second means one extra card in hand.'],
   ['Your turn', 'You draw 1 card, get 2 Actions and +1 Creativity. Then play cards and use moves in any order, and press End Turn.', 'turn', 'Turn 4: draw, 2 Actions, +1 Creativity.'],
   ['Actions', 'Actions pay for everything. Cards and moves show their cost. Unspent Actions are saved: you start a turn with at most 5.', 'action', 'Spend 1 and save 1: next turn you start with 3.'],
-  ['Terrains', 'A Terrain stays in play for good and changes the whole game. You can have one: playing another replaces it. While both players have a Terrain, each one works by its Clash text instead.', 'forever', 'Chaotic Battlefield: every Character gets +2 power, until a Clash defeats them all.'],
+  ['Terrains', 'A Terrain stays in play for good and changes your half of the table. You can have one: playing another replaces it. While both players have a Terrain, each one works by its Clash text instead.', 'forever', 'Overgrown Fields: your attacks get +1 power while you have a Beast out.'],
   ['Late game',`From turn ${RAMP_TURN} (each player’s 5th turn) the game speeds up: you get 3 Actions a turn instead of 2, and you can start a turn with up to 6 saved.`, 'turn', `Turn ${RAMP_TURN}: 3 Actions a turn.`],
   ['Draw', `You draw 1 card at the start of your turn, or ${HAND_REFILL} if your hand is empty. Hand limit ${HAND_MAX}: discard down to ${HAND_MAX} before you end your turn. With an empty deck you gain Boredom instead: 1, then 2, then 3, and so on.`, 'draw', `Empty hand at the start of your turn: draw ${HAND_REFILL}.`],
   ['Characters', `Characters stay on the field and attack with moves. You can have at most ${FIELD_MAX} on your field. Each Character can use one move per turn. Some cannot attack the turn they are played.`, 'character', 'A Character with two moves still only uses one each turn.'],
@@ -155,7 +159,7 @@ const CARD = Object.assign(Object.create(null), Object.fromEntries([...CAPTAINS,
 // collection, and read by every "another Butter"-style effect (mod.if, Terrain attackIf, 'cost:<archetype>'). Base cards are listed by
 // id, community cards (js/community.js) by name. A card can be in several. Move a card by editing its list here.
 const ARCHETYPES = {
-  Butter: ['scrunge_custard', 'scrunge_whippie', 'scrunge_monterey', 'scrunge_snoob', 'scrunge_bobby'],
+  Yummy: ['scrunge_custard', 'scrunge_whippie', 'scrunge_monterey', 'scrunge_snoob', 'scrunge_bobby'], // the Butters species: the archetype is called Yummy (Dec 2026)
   Bird: ['anonagon_jeremy', 'Jonathan', 'Duke Featherton', 'Empress Penguin'],
   Dragon: ['jegg_poinsettia', 'jegg_sapphire', 'jegg_brulee', 'scrunge_wiffle_salamander', 'scrunge_wiffle_v2', 'scrunge_wiffle_v3', 'jangle_vesper'], // every Wiffle: a gummy dragon
   Demonic: ['jangle_enoch', 'jangle_enoch_son', 'jegg_anxio'],
@@ -166,13 +170,14 @@ const ARCHETYPES = {
   Night: ['scrunge_dusk', 'scrunge_corin'],
 };
 const archOf = c => (c && (c.archetypes || (c.group ? [c.group] : []))) || []; // a card made later with only `group` (tests, tools) counts too
-const hasArch = (c, a) => archOf(c).includes(a);
+const ARCH_OLD = { Butter: 'Yummy' }; // renamed archetypes: data that still says the old name (community cards) keeps working
+const hasArch = (c, a) => archOf(c).includes(ARCH_OLD[a] || a);
 // c.archetypes from the lists above. A card's older `group` field still counts when it names an archetype (Butter); one that doesn't
 // (Enoch) stays a hidden family for effects like Enoch's "another Enoch" (see modOn in js/game.js) and isn't shown.
 function giveArchetypes(cards) {
   for (const c of cards) {
     const a = Object.keys(ARCHETYPES).filter(k => ARCHETYPES[k].includes(c.id) || ARCHETYPES[k].includes(c.name));
-    if (c.group && ARCHETYPES[c.group] && !a.includes(c.group)) a.unshift(c.group);
+    const g = ARCH_OLD[c.group] || c.group; if (g && ARCHETYPES[g] && !a.includes(g)) a.unshift(g);
     if (a.length) c.archetypes = a;
   }
 }
@@ -182,7 +187,10 @@ giveArchetypes(CARDS);
 const REPLACED = { scrunge_sage: 'scrunge_june', scrunge_moonchild: 'scrunge_dusk', scrunge_calytrix_and_noli_v2: 'scrunge_calytrix_and_noli',
   // the retired Evils -> the Items that replaced them (EVIL_SWAP above)
   item_evening_coil: 'item_evening_coil_v2', item_wont_let_rest: 'item_wont_let_rest_v2', item_deity_form: 'item_deity_form_v2', item_anxious_duo: 'item_anxious_duo_v2',
-  item_pollen_season: 'item_pollen_season_v2', item_nicer_mondays: 'item_nicer_mondays_v2', item_entity_form: 'item_entity_form_v2' };
+  item_pollen_season: 'item_pollen_season_v2', item_nicer_mondays: 'item_nicer_mondays_v2', item_entity_form: 'item_entity_form_v2',
+  // the first Terrains -> the one-per-archetype set (Dec 2026); each Captain's starter Terrain maps to that Captain's new one
+  terrain_starfall_observatory: 'terrain_genesis', terrain_chaotic_battlefield: 'terrain_rainy_shelter', terrain_rust_yard: 'terrain_darkside_moon',
+  terrain_group_chat: 'terrain_cherry_valley', terrain_casino_floor: 'terrain_fiery_abyss', terrain_night_market: 'terrain_overgrown_fields' };
 const swapReplaced = (o, add) => { for (const [old, id] of Object.entries(REPLACED)) if (o && Object.hasOwn(o, old)) { o[id] = add(o[id], o[old]); delete o[old]; } return o; };
 const swapColl = c => swapReplaced(c, (a = { n: 0, f: {} }, b) => ({ n: (a.n || 0) + (b?.n || 0),
   f: Object.fromEntries([...new Set([...Object.keys(a.f || {}), ...Object.keys(b?.f || {})])].map(f => [f, (a.f?.[f] || 0) + (b.f?.[f] || 0)])) })); // a collection: { id: { n, f: { finish: n } } }

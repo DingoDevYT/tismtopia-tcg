@@ -121,13 +121,14 @@ const rkResolve = (n, p) => (n && n.phase === 'defend' ? rkTry(n, 1 - p, { type:
 
 // Should p play Terrain c now? A Terrain while the opponent has one starts a Clash (both Terrains switch, and onClash effects such as
 // Chaotic Battlefield's wipe fire at once), so then it is played out on a copy and kept only if the board is no worse. Otherwise:
-// everyone-hits-harder Terrains want at least as many attackers as the opponent; group Terrains want 3+ of that group in reach.
+// everyone-hits-harder Terrains want at least as many attackers as the opponent; archetype Terrains want 3+ of that archetype in reach.
 function terrainGood(g, p, c) {
   const B = g.players[p], O = g.players[1 - p];
   if (B.terrain === c.id) return false;
   if (O.terrain) { const n = rkTry(g, p, { type: 'play', i: B.hand.indexOf(c.id) }); return !!n && rkVal(n, p) >= rkVal(g, p); }
   if (c.mod?.allAtk) return B.field.length >= O.field.length && B.field.length > 0;
-  if (c.attackIf) return [...B.hand, ...B.deck, ...B.field.map(f => f.id)].filter(id => hasArch(CARD[id], c.attackIf)).length >= 3;
+  const arch = c.attackIf || c.mod?.if; // every Terrain now leans on one archetype
+  if (arch) return [...B.hand, ...B.deck, ...B.field.map(f => f.id)].filter(id => hasArch(CARD[id], arch)).length >= 3;
   return true;
 }
 // Which Item or Terrain p should play (a hand index, or -1): cards that would do nothing right now are skipped (removal with no

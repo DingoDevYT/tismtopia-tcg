@@ -12,7 +12,7 @@ const OVERRIDES = {
    "y": 41.7,
    "zoom": 1.9
   },
-  "group": "Butter"
+  "group": "Yummy"
  },
  "scrunge_custard": {
   "art": "art/local/scrunge_custard-custom.png?v=1795493864639",
@@ -64,7 +64,7 @@ const OVERRIDES = {
    "y": 30.86,
    "zoom": 1.4
   },
-  "group": "Butter"
+  "group": "Yummy"
  },
  "scrunge_monterey": {
   "art": "art/local/scrunge_monterey-custom.png?v=1795493895281",

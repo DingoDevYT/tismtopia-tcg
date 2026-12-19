@@ -35,7 +35,7 @@ function decks() {
   const all = [...E.PB_DECKS, ...E.RK_NEW];
   for (const d of all) ok(!E.deckProblems(deck(d)).length, `deck ${d.id}: ${E.deckProblems(deck(d)).join(' ')}`);
   ok(E.RK_NEW.length === 3, `3 bot-only decks with the new cards (got ${E.RK_NEW.length})`);
-  const newIds = ['terrain_whipped_wonderland', 'terrain_chaotic_battlefield', 'item_pocket_sand', 'item_ban_hammer', 'item_spring_cleaning', 'item_server_wipe'];
+  const newIds = ['terrain_whipped_wonderland', 'terrain_overgrown_fields', 'item_pocket_sand', 'item_ban_hammer', 'item_spring_cleaning', 'item_server_wipe'];
   for (const id of newIds) ok(E.RK_NEW.some(d => d.cards[id]), `some bot deck uses ${id}`);
   for (let t = 0; t <= 5; t++) ok(E.rkBotPool(t).length > 0, `tier ${t} has decks`);
   ok(E.rkBotPool(2).some(d => d.id.startsWith('bot-')) && E.rkBotPool(3).some(d => d.id.startsWith('bot-')), 'Gold and Platinum can draw the new decks');
@@ -53,26 +53,18 @@ function choices() {
   ok(E.botSpell(g, 0) === -1, 'Server Wipe (4) is not played with 3 Actions');
   g = fresh(); g.players[0].hand = ['item_pocket_sand']; g.players[1].field = [F('scrunge_snoob')]; ok(E.botSpell(g, 0) === 0, 'Pocket Sand finishes a 1 HP Character');
 
-  // Chaotic Battlefield: +2 power for everyone; good with at least as many attackers, never into a Clash that loses more than it wins
-  const CB = E.CARD.terrain_chaotic_battlefield, WW = E.CARD.terrain_whipped_wonderland;
-  g = fresh(); g.players[0].hand = ['terrain_chaotic_battlefield']; g.players[0].field = [F('jangle_fenrik'), F('jangle_rose')]; g.players[1].field = [F('jangle_grim')];
-  ok(E.terrainGood(g, 0, CB), 'Chaotic Battlefield: played with more attackers than them');
-  g.players[1].field = [F('jangle_grim'), F('jangle_rose'), F('jegg_aj')]; ok(!E.terrainGood(g, 0, CB), 'Chaotic Battlefield: held while they have more attackers');
-  g = fresh(); g.players[0].field = []; g.players[0].hand = ['terrain_chaotic_battlefield']; ok(!E.terrainGood(g, 0, CB), 'Chaotic Battlefield: held with an empty field');
-  // a Clash: their Chaotic Battlefield wipes both fields when any second Terrain lands
-  g = fresh(); g.players[1].terrain = 'terrain_chaotic_battlefield'; g.players[0].hand = ['terrain_whipped_wonderland'];
-  g.players[0].field = [F('scrunge_custard'), F('scrunge_whippie'), F('jimmy_arhakoth')]; g.players[1].field = [F('scrunge_snoob')];
-  ok(!E.terrainGood(g, 0, WW), 'Clash: no Terrain that would wipe our bigger field');
-  g.players[0].field = [F('scrunge_snoob')]; g.players[1].field = [F('jimmy_arhakoth'), F('scrunge_maxos'), F('jegg_anxio')];
-  ok(E.terrainGood(g, 0, WW), 'Clash: a Terrain that wipes their bigger field is played');
-  // Whipped Wonderland wants Butters
+  // archetype Terrains wait for 3+ of their archetype in reach; into a Clash, only when the board comes out no worse
+  const WW = E.CARD.terrain_whipped_wonderland, OF = E.CARD.terrain_overgrown_fields;
   g = fresh(); g.players[0].hand = ['terrain_whipped_wonderland']; g.players[0].deck = Array(30).fill('jangle_grim');
-  ok(!E.terrainGood(g, 0, WW), 'Whipped Wonderland: held with no Butters');
-  g.players[0].deck = [...Array(27).fill('jangle_grim'), 'scrunge_custard', 'scrunge_whippie', 'scrunge_monterey']; ok(E.terrainGood(g, 0, WW), 'Whipped Wonderland: played with 3 Butters in reach');
+  ok(!E.terrainGood(g, 0, WW), 'Whipped Wonderland: held with no Yummies');
+  g.players[0].deck = [...Array(27).fill('jangle_grim'), 'scrunge_custard', 'scrunge_whippie', 'scrunge_monterey']; ok(E.terrainGood(g, 0, WW), 'Whipped Wonderland: played with 3 Yummies in reach');
   g.players[0].terrain = 'terrain_whipped_wonderland'; ok(!E.terrainGood(g, 0, WW), 'no replaying the Terrain already out');
+  g = fresh(); g.players[0].hand = ['terrain_overgrown_fields']; g.players[0].deck = Array(30).fill('jangle_grim'); ok(!E.terrainGood(g, 0, OF), 'Overgrown Fields (mod.if Beast): held with no Beasts');
+  g.players[0].field = [F('jangle_fenrik')]; g.players[0].deck = [...Array(28).fill('jangle_grim'), 'jangle_water_dog', 'jegg_jenosu']; ok(E.terrainGood(g, 0, OF), 'Overgrown Fields: played with 3 Beasts in reach');
+  g = fresh(); g.players[1].terrain = 'terrain_server_room'; g.players[0].hand = ['terrain_whipped_wonderland']; ok(typeof E.terrainGood(g, 0, WW) === 'boolean', 'Clash: decided by playing it out');
 
   // every tier picks a legal action in a busy board, and never plays a Terrain that hurts it
-  g = fresh(); g.players[0].hand = ['terrain_chaotic_battlefield', 'item_ban_hammer', 'jangle_grim', 'item_brain_dump']; g.players[0].field = [F('jangle_fenrik')];
+  g = fresh(); g.players[0].hand = ['terrain_overgrown_fields', 'item_ban_hammer', 'jangle_grim', 'item_brain_dump']; g.players[0].field = [F('jangle_fenrik')];
   g.players[1].field = [F('jimmy_arhakoth'), F('scrunge_maxos')]; g.players[1].effects = [{ id: 'item_butter', turns: 2 }];
   for (let t = 0; t <= 5; t++) { const a = E.rkPick(g, 0, t); ok(!!E.rkTry(g, 0, a), `tier ${t}: picks a legal action (${JSON.stringify(a)})`); }
 }

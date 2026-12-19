@@ -17,13 +17,13 @@ const PB_CAP = [
 ];
 // Each Captain deck runs 2 copies of its theme's Terrain, in place of the cards listed (so it stays at 40).
 const PB_TERRAIN = {
-  supernova: ['terrain_starfall_observatory', { item_entity_form_v2: 1, scrunge_alek: 1 }],
-  'rust-wall': ['terrain_rust_yard', { jimmy_arhakoth: 1, scrunge_toru: 1 }],
+  supernova: ['terrain_genesis', { item_entity_form_v2: 1, scrunge_alek: 1 }],
+  'rust-wall': ['terrain_fiery_abyss', { jimmy_arhakoth: 1, scrunge_toru: 1 }],
   'butter-brigade': ['terrain_whipped_wonderland', { item_nicer_mondays_v2: 2 }],
-  'plot-twist': ['terrain_group_chat', { jangle_drow_paladin: 1, item_hidden_blade: 1 }],
-  'chain-reaction': ['terrain_chaotic_battlefield', { anonagon_jeremy: 1, scrunge_caerus: 1 }],
-  'coin-toss-carnival': ['terrain_casino_floor', { scrunge_alek: 1, jangle_unnamed_ocs: 1 }],
-  'night-light': ['terrain_night_market', { jangle_drow_paladin: 1, item_evening_coil_v2: 1 }],
+  'plot-twist': ['terrain_rainy_shelter', { jangle_drow_paladin: 1, item_hidden_blade: 1 }],
+  'chain-reaction': ['terrain_overgrown_fields', { anonagon_jeremy: 1, scrunge_caerus: 1 }],
+  'coin-toss-carnival': ['terrain_gummy_shallows', { scrunge_alek: 1, jangle_unnamed_ocs: 1 }],
+  'night-light': ['terrain_darkside_moon', { jangle_drow_paladin: 1, item_evening_coil_v2: 1 }],
   'crunch-time': ['terrain_server_room', { jimmy_arhakoth: 1, item_entity_form_v2: 1 }],
 };
 for (const d of PB_CAP) { const [t, out] = PB_TERRAIN[d.id] || []; if (!t) continue;

@@ -1,0 +1,49 @@
+/* Terrains. Cards: the Diorama design (js/render.js renderTerrain), sized in cqw like every card, so hand, field, sheet and zoom sizes
+   all hold. Board: each player's half shows their Terrain (js/terrain-fx.js). Source mockups: review/terrain-cards, review/terrains. */
+.card.k-terrain { --t1: #eef3d6; --t2: #6f9046; --deep: #2c3d1a; }
+.card.k-terrain .frame, .card.mini.k-terrain .frame { display: block; padding: 0; gap: 0; border-radius: 5.5cqw;
+  background: radial-gradient(110% 60% at 50% 0%, color-mix(in srgb, var(--t2) 85%, #fff 15%), color-mix(in srgb, var(--deep) 92%, #000) 78%);
+  box-shadow: 0 2.6cqw 6cqw rgba(10, 12, 24, .45), inset 0 0 0 1.5cqw rgba(0, 0, 0, .2), inset 0 0 0 1.85cqw #d9b56a, inset 0 0 0 2.3cqw rgba(0, 0, 0, .25); }
+/* the arched window, with the painted scene under a pane of glass */
+.dio-win { position: absolute; left: 8.5cqw; right: 8.5cqw; top: 9.6cqw; height: 64cqw; overflow: hidden; isolation: isolate; background: var(--deep);
+  border-radius: 42cqw 42cqw 2.6cqw 2.6cqw / 32cqw 32cqw 2.6cqw 2.6cqw;
+  box-shadow: 0 0 0 1cqw #f6e7c4, 0 0 0 1.55cqw #a77c3a, 0 0 0 2.4cqw #efd9a6, 0 0 0 2.8cqw rgba(0, 0, 0, .35), 0 2cqw 5cqw rgba(0, 0, 0, .55); }
+.dio-win canvas.tz-art { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity .3s; }
+.dio-win canvas.tz-art.on { opacity: 1; }
+.holo[data-rarity="rare holo"] .dio-win :is(.holo__shine, .holo__glare) { border-radius: 0; } /* rare holo shines in the window only */
+.dio-glass { position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+  background: radial-gradient(90% 55% at 30% 0%, rgba(255, 255, 255, .26), transparent 60%), linear-gradient(180deg, transparent 70%, rgba(0, 0, 0, .25));
+  box-shadow: inset 0 2.2cqw 4cqw rgba(0, 0, 0, .55), inset 0 -1cqw 2cqw rgba(0, 0, 0, .3), inset 0 0 0 .4cqw rgba(0, 0, 0, .25); }
+/* the keystone, the cost medallion, the name ribbon */
+.dio-key { position: absolute; z-index: 4; left: 50%; top: 4.2cqw; translate: -50% 0; display: inline-flex; align-items: center; gap: 1cqw; padding: 1.1cqw 4.6cqw 1.3cqw; line-height: 1;
+  font-size: 4.1cqw; font-weight: 900; letter-spacing: .55cqw; text-transform: uppercase; color: color-mix(in srgb, var(--deep) 85%, #000);
+  background: linear-gradient(180deg, #fff6da, #e8c97f 55%, #b98d42); clip-path: polygon(0 0, 100% 0, 91% 100%, 9% 100%); }
+.dio-key .i { width: 4.4cqw; height: 4.4cqw; }
+.dio-cost { position: absolute; z-index: 4; left: 3.2cqw; top: 3.2cqw; width: 15.4cqw; height: 15.4cqw; border-radius: 50%; display: flex; align-items: center; justify-content: center; gap: .1cqw;
+  font-size: 7.6cqw; font-weight: 900; line-height: 1; color: #fff; background: radial-gradient(circle at 40% 32%, #33394f, #14161f 70%);
+  box-shadow: 0 0 0 .8cqw #f6e7c4, 0 0 0 1.3cqw #a77c3a, 0 1.2cqw 2.4cqw rgba(0, 0, 0, .5); }
+.dio-cost .i { color: #ffd21e; width: 5cqw; height: 5cqw; }
+.dio-ribbon { position: absolute; z-index: 5; left: 3.6cqw; right: 3.6cqw; top: 67.6cqw; height: 12.4cqw; display: flex; align-items: center; justify-content: center; filter: drop-shadow(0 1cqw 1.2cqw rgba(0, 0, 0, .45)); }
+.dio-ribbon::before { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, #fff8e6, #f0d9a6); clip-path: polygon(0 0, 100% 0, 95.5% 50%, 100% 100%, 0 100%, 4.5% 50%); }
+.dio-ribbon::after { content: ''; position: absolute; inset: 1cqw 6cqw; border-top: .3cqw solid rgba(167, 124, 58, .45); border-bottom: .3cqw solid rgba(167, 124, 58, .45); }
+.dio-name { position: relative; z-index: 1; font-size: calc(var(--fs) * 1cqw); font-weight: 900; line-height: 1; white-space: nowrap; color: color-mix(in srgb, var(--deep) 88%, #000); }
+/* the text: fixed rows, so the Clash header sits at the same height on every card; each block hangs from the top of its row */
+.dio-text { position: absolute; z-index: 3; left: 7.4cqw; right: 7.4cqw; top: 83.5cqw; bottom: 5cqw; text-align: center; color: #f7f1e6;
+  display: grid; grid-template-rows: 25.5cqw auto 1fr; row-gap: 1.2cqw; align-items: start; justify-items: center; }
+.dio-eff, .dio-clash { margin: 0; font-weight: 600; line-height: 1.2; }
+.dio-eff { font-size: 5.3cqw; }
+.dio-clash { font-size: 4.85cqw; color: color-mix(in srgb, var(--t1) 80%, #fff); }
+.dio-text :is(b, .kw) { font-style: normal; font-weight: 900; color: #ffe39a; }
+.dio-div { display: flex; align-items: center; gap: 1.6cqw; width: 100%; color: #e9cf8e; }
+.dio-div i { flex: 1; height: .3cqw; background: linear-gradient(90deg, transparent, rgba(233, 207, 142, .8)); }
+.dio-div i:last-child { background: linear-gradient(270deg, transparent, rgba(233, 207, 142, .8)); }
+.dio-div span { display: inline-flex; align-items: center; gap: .8cqw; font-size: 3.4cqw; font-weight: 900; letter-spacing: .55cqw; text-transform: uppercase; line-height: 1; }
+.dio-div .i { width: 4.2cqw; height: 4.2cqw; }
+
+/* Board halves (js/terrain-fx.js): the scene under everything on the board, the moving border over the backdrop, the Clash seam.
+   A scrim keeps the cards readable: it darkens in the dark theme and lifts in the light one. */
+.tzb-art { position: absolute; left: 0; right: 0; z-index: -2; pointer-events: none; --scrim: radial-gradient(130% 100% at 50% 50%, rgba(8, 10, 20, .22), rgba(6, 8, 16, .5)); }
+html[data-theme="light"] .tzb-art { --scrim: radial-gradient(130% 100% at 50% 50%, rgba(255, 255, 255, .2), rgba(255, 255, 255, .02)); }
+.tzb-art > canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.tzb-art::after { content: ''; position: absolute; inset: 0; background: var(--scrim); }
+.tzb-fx, .tzb-clash { position: absolute; left: 0; z-index: -1; pointer-events: none; }
