@@ -306,6 +306,334 @@
     disc(c, cx, ay, m * .014, '#55f2b3'); rect(c, cx - m * .075, ay + m * .07, m * .03, m * .006, '#55f2b3'); rect(c, cx - m * .04, ay + m * .07, m * .012, m * .006, '#ffc94d');
   };
 
+
+  // ---- three general Terrains, Tismtopia biomes: the Snowy Forest, the Luminescent Caverns and the Deep Void (approved art, ported unchanged from
+  //      review/terrains/approved/). Each is copied in as it was approved.
+  function qpath(P0, P1, P2) { return function (t) { var u = 1 - t; return [u * u * P0[0] + 2 * u * t * P1[0] + t * t * P2[0], u * u * P0[1] + 2 * u * t * P1[1] + t * t * P2[1]]; }; } // a quadratic curve as a path(t)
+  // a snow-laden fir from the side, no two alike: H tall, W across its lowest boughs, leaning `lean` (sideways drift per unit of height), n tiers.
+  // Each tier is a drooping bough with ragged needle tips along its underside and snow heaped on top, a clump hanging off each end.
+  // col: [needles, needles in shade, snow, snow in shade, trunk]
+  function fir(c, x, base, H, W, lean, R, col, n) {
+    n = n || 5 + Math.floor(R() * 3); var trunk = H * .07, body = H - trunk, i, j;
+    rect(c, x - W * .035, base - trunk - 1, W * .07, trunk + 2, col[4]);
+    for (i = 0; i < n; i++) {
+      var f = i / n, yb = base - trunk - f * body * .86, th = body / n * 1.75, cx = x + lean * (base - yb),
+        ww = W * .5 * Math.pow(1 - f, .8) * (.78 + R() * .44) + W * .035, dl = ww * (.1 + R() * .16), dr = ww * (.08 + R() * .16),
+        top = [cx + lean * th, yb - th], L = [cx - ww, yb + dl], Rr = [cx + ww, yb + dr], k = 3 + Math.round(ww / (W * .1)), D = [];
+      for (j = 0; j <= k + 1; j++) D.push(R());
+      var bough = function () { c.beginPath(); c.moveTo(top[0], top[1]); c.quadraticCurveTo(cx - ww * .28, yb - th * .3, L[0], L[1]);
+        for (var q = 1; q <= k; q++) { var u = q / k, um = u - (.35 + D[q] * .3) / k, by = lerp(L[1], Rr[1], u) - ww * (.05 + D[q] * .05) * Math.sin(u * Math.PI); c.lineTo(lerp(L[0], Rr[0], um), lerp(L[1], Rr[1], um) + ww * (.06 + D[q] * .13)); c.lineTo(lerp(L[0], Rr[0], u), by); }
+        c.quadraticCurveTo(cx + ww * .28, yb - th * .3, top[0], top[1]); c.closePath(); };
+      var half = [top[0], top[1] - 2, cx + ww * 1.6, top[1], cx + ww * 1.6, yb + ww, cx + ww * .12, yb + ww];
+      bough(); fill(c, col[0]); c.save(); bough(); c.clip(); poly(c, half, col[1]);
+      // snow heaped on the bough, down to a wavy line a little above its tips, deepest near the trunk
+      c.beginPath(); c.moveTo(L[0] - 2, top[1] - th); c.lineTo(Rr[0] + 2, top[1] - th);
+      for (j = 0; j <= k; j++) { var u2 = j / k; c.lineTo(lerp(Rr[0], L[0], u2), lerp(Rr[1], L[1], u2) - ww * (.2 + .16 * Math.sin(u2 * Math.PI)) + (D[j] - .5) * ww * .1); }
+      c.closePath(); c.save(); c.clip(); rect(c, cx - ww * 1.7, top[1] - th, ww * 3.4, th * 3, col[2]); poly(c, half, col[3]); c.restore(); c.restore();
+    }
+  }
+
+  // a fir from straight above: three tiers of soft-pointed boughs (each a ring of rounded lobes), smaller and lighter toward the top; snow covers each tier
+  // except a crescent of green on the side away from the low sun; the whole tree's shadow falls down and to the right
+  function seg(c, a, b, lw, col) { c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.lineWidth = lw; c.strokeStyle = col; c.stroke(); }
+  function firTop(c, x, y, r, ph) { var lobe = function (rr, n, rot, dx, dy) { c.beginPath(); var a0 = rot - Math.PI / n; c.moveTo(x + dx + Math.cos(a0) * rr * .52, y + dy + Math.sin(a0) * rr * .52);
+      for (var i = 0; i < n; i++) { var a = rot + i / n * TAU, b = a + Math.PI / n; c.quadraticCurveTo(x + dx + Math.cos(a) * rr * 1.42, y + dy + Math.sin(a) * rr * 1.42, x + dx + Math.cos(b) * rr * .52, y + dy + Math.sin(b) * rr * .52); } c.closePath(); };
+    // no two alike: lobe count, number of tiers, how far up each tier reaches, how much snow sits on it, a slight squash and a blue or a green cast all vary per tree
+    var hsh = function (k) { var v = Math.sin(ph * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); }, n0 = 8 + Math.floor(hsh(1) * 5), tiers = hsh(2) < .22 ? 2 : 3, off = .07 + hsh(3) * .09, sq = .9 + hsh(4) * .2;
+    var G = hsh(5) < .55 ? ['#1e3640', '#27464c', '#325659'] : ['#213a33', '#2b4a40', '#37594c'], S = ['#e0e5f0', '#edf0f6', '#f8f7fa'], T = [[1, n0, 0], [.64 + hsh(6) * .1, n0 - 1, .3 + hsh(9) * .3], [.36 + hsh(7) * .08, n0 - 3, .6 + hsh(10) * .4]].slice(0, tiers);
+    c.save(); c.translate(x, y); c.rotate(hsh(11) * 3); c.scale(sq, 2 - sq); c.rotate(-hsh(11) * 3); c.translate(-x, -y);
+    c.globalAlpha = .7; lobe(r, n0, ph, r * .45, r * .55); fill(c, '#bec4dc'); c.globalAlpha = 1;
+    T.forEach(function (t, j) { var rr = r * t[0], rot = ph + t[2], n = Math.max(5, t[1]);
+      lobe(rr, n, rot, 0, 0); fill(c, G[j]); c.save(); lobe(rr, n, rot, 0, 0); c.clip(); lobe(rr * .9, n, rot, -rr * off, -rr * (off + .02)); fill(c, S[j]); c.restore(); });
+    if (tiers === 3) disc(c, x - r * .05, y - r * .06, r * .06, '#ffffff'); c.restore(); }
+  /* ---- The Snowy Forest, from above: a clearing in deep snow under a low sun, so every tree throws a long blue shadow. A stand of firs crowds one side,
+     a frozen pond lies on the other, and a line of footprints wanders across between them ---- */
+  S.terrain_snowy_forest = function (c, w, h, R) {
+    var m = Math.min(w, h), A = w / h, x0 = hx(w, h), i, k;
+    rect(c, 0, 0, w, h, '#ebe6ef');
+    // drifts: long ridges, lit on top, blue on the side away from the sun
+    [[.3, .16, .34, .09, .2], [.6, .84, .42, .11, -.15], [.9, .34, .2, .08, .5], [.1, .92, .26, .07, .1], [.5, .45, .18, .05, -.3], [.78, .06, .26, .06, .2]].forEach(function (f, j) {
+      c.save(); c.translate(w * f[0], h * f[1]); c.rotate(f[4]); blob(c, m * .02, m * .028, m * f[2], m * f[3], .14, .1, j); fill(c, '#cdd0e3'); blob(c, 0, 0, m * f[2], m * f[3], .14, .1, j); fill(c, '#f6f2f4'); c.restore(); });
+    // the pond: a raised lip of snow, its shadow falling in on the sun side, the ice, swept patches, a crack or two, snow blown across it
+    var px = x0, py = h * .5, pr = m * .19;
+    blob(c, px, py, pr * 1.2, pr * .92, .12, .08, 4); fill(c, '#f8f5f7'); blob(c, px, py, pr, pr * .76, .12, .08, 4); fill(c, '#9fbad4');
+    c.save(); blob(c, px, py, pr, pr * .76, .12, .08, 4); c.clip(); blob(c, px + pr * .12, py + pr * .14, pr, pr * .76, .12, .08, 4); fill(c, '#b2cbe0');
+    blob(c, px + pr * .2, py + pr * .05, pr * .45, pr * .22, .12, .08, 7); fill(c, '#cadced'); blob(c, px - pr * .35, py + pr * .3, pr * .3, pr * .12, .2, .1, 8); fill(c, '#eef2f7');
+    c.lineCap = 'round'; c.lineWidth = Math.max(1, m * .0035); c.strokeStyle = '#dbe8f3'; c.beginPath(); c.moveTo(px - pr * .5, py - pr * .1); c.lineTo(px - pr * .1, py - pr * .02); c.lineTo(px + pr * .15, py + pr * .12); c.lineTo(px + pr * .55, py + pr * .1); c.moveTo(px - pr * .1, py - pr * .02); c.lineTo(px + pr * .05, py - pr * .3); c.stroke(); c.lineCap = 'butt'; c.restore();
+    // reeds at the pond's edge, from above: little tufts of stalks fanning out, their brown seed heads at the tips, each with a shadow
+    [[-.95, -.35], [-.8, -.6], [.9, .45], [.78, .62]].forEach(function (q, j) { var rx = px + q[0] * pr * 1.1, ry = py + q[1] * pr * .9; for (var s = 0; s < 5; s++) { var a = -2.4 + s * .5 + j, len = m * (.03 + (s % 3) * .01), ex = rx + Math.cos(a) * len, ey = ry + Math.sin(a) * len;
+      seg(c, [rx + m * .006, ry + m * .008], [ex + m * .006, ey + m * .008], Math.max(1, m * .004), '#c3c8de'); seg(c, [rx, ry], [ex, ey], Math.max(1, m * .004), '#8a7a62'); if (s % 2 === 0) oval(c, ex, ey, m * .008, m * .006, '#6b4a3a'); } });
+    // footprints wandering across the clearing toward the stand: a trodden line, then the prints, left, right
+    var fp = qpath([w * (A > 2 ? .62 : .9), h * 1.05], [w * (A > 2 ? .5 : .55), h * .62], [w * (A > 2 ? .3 : .3), h * .42]);
+    strip(c, fp, function () { return m * .02; }, '#e2deea', 50);
+    for (i = 0; i < (A > 2 ? 26 : 16); i++) { var t = i / (A > 2 ? 26 : 16), p = fp(t), p2 = fp(Math.min(1, t + .01)), an = Math.atan2(p2[1] - p[1], p2[0] - p[0]); c.save(); c.translate(p[0] + Math.cos(an + Math.PI / 2) * m * .01 * (i % 2 ? 1 : -1), p[1] + Math.sin(an + Math.PI / 2) * m * .01 * (i % 2 ? 1 : -1)); c.rotate(an); oval(c, 0, 0, m * .011, m * .0055, '#b7bdd8'); c.restore(); }
+    // boulders under snow caps
+    [[.46, .14, .04], [.72, .9, .05], [.97, .62, .035]].forEach(function (b, j) { var bx = w * b[0], by = h * b[1], br = m * b[2]; oval(c, bx + br * .6, by + br * .45, br * 1.3, br * .5, '#c3c8de'); blob(c, bx, by, br, br * .8, .14, .1, j); fill(c, '#4f5270'); blob(c, bx - br * .15, by - br * .22, br * .9, br * .6, .16, .1, j + 3); fill(c, '#f7f3f5'); });
+    // the firs: a stand crowding one side, a small group across the clearing, one or two strays; never on the pond or the path
+    var T = [], stand = function (cx, cy, rx, ry, n, s0, s1) { for (var q = 0; q < n; q++) { var a = R() * TAU, d = Math.sqrt(R()), tx = cx + Math.cos(a) * d * rx, ty = cy + Math.sin(a) * d * ry;
+      if (Math.hypot((tx - px) / (pr * 1.5), (ty - py) / (pr * 1.25)) < 1) continue; T.push([tx, ty, m * lerp(s0, s1, R())]); } };
+    stand(w * (A > 2 ? .13 : .14), h * .52, A > 2 ? m * .62 : w * .22, h * .58, A > 2 ? 40 : 30, A > 2 ? .1 : .065, A > 2 ? .21 : .13);
+    stand(w * (A > 2 ? .72 : .66), h * .1, m * .16, m * .09, 5, .08, .14); stand(w * .96, h * .86, m * .1, m * .12, 3, .1, .16);
+    [[.42, .86, .13], [.56, .24, .09], [.34, .1, .1]].forEach(function (p) { T.push([w * p[0], h * p[1], m * p[2] * (A > 2 ? 1 : .7)]); });
+    // the firs, seen from straight above: tiers of soft-pointed boughs, smaller toward the top, snow lying on the sunward side of each; a soft shadow down and to the right
+    T.sort(function (p, q) { return p[1] - q[1]; }).forEach(function (t, j) { firTop(c, t[0], t[1], t[2] * .74, j * 1.7); });
+  };
+
+  // (the approved Deep Void, locked as rendered in biomes-polish-3-deep-void) a lone islet adrift: turf on top, a cliff of layered rock below it, the underside narrowing to a point with roots trailing, one bare tree.
+  // col: [turf, turf lit, cliff, cliff shade, underside, underside shade, roots/tree]
+  function isletV(c, x, y, s, col) {
+    var U = [x - s, y + s * .05, x - s * .72, y + s * .34, x - s * .42, y + s * .52, x - s * .24, y + s * .86, x + s * .02, y + s * 1.25, x + s * .2, y + s * .8, x + s * .48, y + s * .52, x + s * .78, y + s * .3, x + s, y + s * .05];
+    poly(c, U, col[4]); poly(c, [x + s * .02, y + s * 1.25, x + s * .2, y + s * .8, x + s * .48, y + s * .52, x + s * .78, y + s * .3, x + s, y + s * .05, x + s * .25, y + s * .2], col[5]);
+    [[-.3, .7, .3], [-.12, .95, .35], [.1, 1.05, .25], [.32, .6, .3]].forEach(function (r) { strip(c, function (t) { return [x + r[0] * s + Math.sin(t * 5 + r[0] * 9) * s * .04, y + (r[1] + t * r[2]) * s]; }, function (t) { return s * .018 * (1 - t) + .4; }, col[6], 12); });
+    var cliff = function () { c.beginPath(); c.ellipse(x, y, s, s * .3, 0, 0, Math.PI); c.lineTo(x - s, y + s * .1); for (var k = 0; k <= 10; k++) c.lineTo(x - s + k * s * .2, y + s * (.14 + (k % 2 ? .1 : .04)) + Math.sin(k * 1.3) * s * .05 + Math.sin(k / 10 * Math.PI) * s * .22); c.closePath(); };
+    cliff(); fill(c, col[2]); c.save(); cliff(); c.clip(); rect(c, x + s * .15, y - s, s * 2, s * 2, col[3]); c.globalAlpha = .5; c.beginPath(); c.ellipse(x, y + s * .12, s, s * .24, 0, 0, Math.PI); c.lineWidth = s * .02; c.strokeStyle = col[5]; c.stroke(); c.globalAlpha = 1; c.restore();
+    blob(c, x, y, s, s * .3, .07, .05, 2); fill(c, col[0]); blob(c, x - s * .42, y - s * .08, s * .26, s * .07, .14, .08, 4); fill(c, col[1]); blob(c, x + s * .1, y - s * .14, s * .18, s * .05, .14, .08, 6); fill(c, col[1]);
+    for (var g = 0; g < 9; g++) { var gx = x - s * .9 + g * s * .22, gy = y + Math.sqrt(Math.max(0, 1 - Math.pow((gx - x) / s, 2))) * s * .3; poly(c, [gx - s * .02, gy, gx + s * .02, gy, gx + s * (g % 2 ? .01 : -.015), gy - s * (.05 + (g % 3) * .025)], col[1]); }
+    // the tree: a bent trunk and a few bare branches
+    var tx = x + s * .3, ty = y - s * .02; c.lineCap = 'round'; c.strokeStyle = col[6];
+    [[0, 0, -.08, -.62, .045], [-.05, -.36, -.34, -.58, .022], [-.07, -.5, .14, -.8, .02], [-.03, -.26, .2, -.42, .018], [-.28, -.55, -.38, -.72, .012], [.1, -.7, .2, -.78, .01]].forEach(function (b) { c.lineWidth = s * b[4]; c.beginPath(); c.moveTo(tx + b[0] * s, ty + b[1] * s); c.lineTo(tx + b[2] * s, ty + b[3] * s); c.stroke(); }); c.lineCap = 'butt'; }
+  // a fragment of rock adrift, lit on its top left
+  function shard(c, x, y, r, ph, lit, dark) { jag(c, x, y, r, r * .78, 9, .2, ph); fill(c, dark); c.save(); jag(c, x, y, r, r * .78, 9, .2, ph); c.clip(); jag(c, x - r * .3, y - r * .34, r, r * .78, 9, .2, ph); fill(c, lit); c.restore(); }
+  // nebula mist streaming along path(t): puffs drawn as ovals along its direction, thinning toward t = 1. cols: [body, lit, highlight]
+  function mist(c, path, T, cols, R, n) { var L = [], i, k; for (i = 0; i <= n; i++) { var t = i / n, p = path(t), q = path(Math.min(1, t + .01)), a = Math.atan2(q[1] - p[1], q[0] - p[0]); L.push([p[0], p[1], a, T * Math.pow(1 - t, 1.1) + 1, R(), R(), R()]); }
+    for (k = 0; k < 3; k++) L.forEach(function (s, j) { if (k === 2 && j % 3) return; var r = s[3] * [.62, .4, .2][k] * (.7 + s[4] * .6), off = [0, -.3, -.42][k] * s[3] + (s[5] - .5) * s[3] * .25;
+      c.save(); c.translate(s[0] - Math.sin(s[2]) * off, s[1] + Math.cos(s[2]) * off); c.rotate(s[2] + (s[6] - .5) * .3); oval(c, 0, 0, r * 1.9, r, cols[k]); c.restore(); }); }
+  var ISLE_V = ['#3f4866', '#5d6a8c', '#2c3250', '#20253c', '#1a1e31', '#121626', '#141828'];
+
+  /* ---- The Deep Void, from above: the dark the story is set in. Long arms of nebula mist curl slowly in toward one deeper dark off to the side, star dust caught along them;
+     far from it a lone islet drifts, and a thin stream of its stones is already on its way in ---- */
+  S.terrain_deep_void = function (c, w, h, R) {
+    var m = Math.min(w, h), A = w / h, ex = hx(w, h), ey = h * .45, i, k;
+    rect(c, 0, 0, w, h, '#05060f');
+    for (i = 0; i < Math.round(w * h / 4200); i++) disc(c, R() * w, R() * h, .4 + R() * .5, '#4e5d7c');
+    // the arms: each a broad swathe wide where it comes in from beyond the edge, narrowing to nothing at the eye, its outer side lit faintly
+    var far = Math.max(w, h) * .9, arms = [[3.3, 1.3, m * .4, '#0c1427', '#14223b', '#22365a'], [4.6, 1.2, m * .3, '#141329', '#211f3e', '#33305a'], [.6, 1.35, m * .38, '#0d172c', '#152541', '#24395e'], [2.1, 1.1, m * .22, '#0c1426', '#14213a', '#203353']];
+    arms.forEach(function (a, j) { var st = [ex + Math.cos(a[0]) * far * (A > 2 ? 1.2 : 1), ey + Math.sin(a[0]) * far * .7], cr = [ex + Math.cos(a[0] + a[1]) * far * .45, ey + Math.sin(a[0] + a[1]) * far * .35], path = qpath(st, cr, [ex, ey]);
+      mist(c, path, a[2], [a[3], a[4], a[5]], R, 120);
+      // star dust caught along it, of every size
+      for (k = 0; k < Math.round(w * h / 9000); k++) { var t = Math.pow(R(), .8) * .92, p = path(t), sp = a[2] * (1 - t) * .7; disc(c, p[0] + (R() + R() - 1) * sp, p[1] + (R() + R() - 1) * sp, R() < .08 ? m * .005 + .5 : .4 + R() * .9, R() < .25 ? '#d7c7de' : R() < .6 ? '#a9b8d6' : '#6d7fa6'); } });
+    // the eye: the darkest place, a faint broken ring round it
+    disc(c, ex, ey, m * .03, '#030409');
+    c.lineCap = 'round'; c.globalAlpha = .7; c.lineWidth = Math.max(1, m * .004); c.strokeStyle = '#33476b'; c.beginPath(); c.arc(ex, ey, m * .085, 3.5, 5.7); c.stroke(); c.globalAlpha = .4; c.beginPath(); c.arc(ex, ey, m * .13, .3, 1.9); c.stroke(); c.globalAlpha = 1; c.lineCap = 'butt';
+    // the islet, far out, and the stream of its stones curling in
+    var ix = w * (A > 2 ? .22 : .2), iy = h * .62, is = m * .13, st = qpath([ix + is * .9, iy + is * .3], [lerp(ix, ex, .5), ey + m * .35], [ex - m * .06, ey + m * .03]);
+    for (k = 0; k < 9; k++) { var u = (k + .5) / 9, q = st(u); shard(c, q[0] + Math.sin(k * 2.1) * m * .02, q[1] + Math.cos(k * 1.7) * m * .02, m * (.03 * (1 - u) + .006), k, '#4a5373', '#1f2438'); }
+    for (k = 0; k < 30; k++) { var u2 = R(), q2 = st(u2); disc(c, q2[0] + (R() - .5) * m * .05, q2[1] + (R() - .5) * m * .05, .5 + R() * .8, '#8a97b6'); }
+    isletV(c, ix, iy, is, ISLE_V);
+    shard(c, w * (A > 2 ? .5 : .62), h * .12, m * .035, 3, '#3f4867', '#1b1f33'); shard(c, w * (A > 2 ? .92 : .9), h * .88, m * .05, 5, '#3f4867', '#1b1f33');
+  };
+
+
+  // ---- Luminescent Caverns: approved art (review/terrains/approved/caverns-approved.js, SHA256 191311EF...), its body unchanged, kept in its own
+  //      scope because its helpers share names with this file's but draw differently. Only the review page's paint hook is left out. ----
+  var CAV = (function () {
+  'use strict';
+  var TAU = Math.PI * 2;
+  function lerp(a, b, t) { return a + (b - a) * t; }
+  function fill(c, col) { c.fillStyle = col; c.fill(); }
+  function disc(c, x, y, r, col) { c.beginPath(); c.arc(x, y, r, 0, TAU); fill(c, col); }
+  function oval(c, x, y, rx, ry, col, rot) { c.beginPath(); c.ellipse(x, y, rx, ry, rot || 0, 0, TAU); fill(c, col); }
+  function rect(c, x, y, w, h, col) { c.fillStyle = col; c.fillRect(x, y, w, h); }
+  function poly(c, p, col) { c.beginPath(); c.moveTo(p[0], p[1]); for (var i = 2; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]); c.closePath(); fill(c, col); }
+  // a vertical gradient: [[at, colour], ...]; only for the haze of the far hall
+  function grad(c, w, h, list) { var g = c.createLinearGradient(0, 0, 0, h); list.forEach(function (s) { g.addColorStop(s[0], s[1]); }); c.fillStyle = g; c.fillRect(0, 0, w, h); }
+  function hx(w, h, left) { var A = w / h, f = A > 2.2 ? .8 : A > 1.25 ? .73 : .7; return w * (left ? 1 - f : f); }
+  // a smooth open line through points (quadratics through the midpoints)
+  function smooth(c, P) { c.lineTo(P[0][0], P[0][1]); for (var i = 1; i < P.length - 1; i++) c.quadraticCurveTo(P[i][0], P[i][1], (P[i][0] + P[i + 1][0]) / 2, (P[i][1] + P[i + 1][1]) / 2); c.lineTo(P[P.length - 1][0], P[P.length - 1][1]); }
+  // a smooth closed shape through points
+  function loopPath(c, P) { var n = P.length, i; c.beginPath(); c.moveTo((P[n - 1][0] + P[0][0]) / 2, (P[n - 1][1] + P[0][1]) / 2); for (i = 0; i < n; i++) { var a = P[i], b = P[(i + 1) % n]; c.quadraticCurveTo(a[0], a[1], (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); } c.closePath(); }
+  function shape(c, P, col) { loopPath(c, P); fill(c, col); }
+  function moved(P, dx, dy) { return P.map(function (p) { return [p[0] + dx, p[1] + dy]; }); }
+  // an organic loop round (cx, cy): its radius swayed by two slow waves, never noise
+  function loop(cx, cy, rx, ry, a1, a2, ph, n) { var P = [], i; n = n || 16; for (i = 0; i < n; i++) { var t = i / n * TAU, k = 1 + a1 * Math.sin(t * 2 + ph) + a2 * Math.sin(t * 3 + ph * 1.7); P.push([cx + Math.cos(t) * rx * k, cy + Math.sin(t) * ry * k]); } return P; }
+  function F(w, h, L) { return L.map(function (p) { return [p[0] * w, p[1] * h]; }); }
+  // a land layer whose top edge runs through P, filled down past the bottom
+  function ground(c, h, P, col) { c.beginPath(); c.moveTo(P[0][0], h + 4); smooth(c, P); c.lineTo(P[P.length - 1][0], h + 4); c.closePath(); fill(c, col); }
+  function hull(pts) { pts = pts.slice().sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; }); var cr = function (o, a, b) { return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]); }, lo = [], up = [], i;
+    for (i = 0; i < pts.length; i++) { while (lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], pts[i]) <= 0) lo.pop(); lo.push(pts[i]); }
+    for (i = pts.length - 1; i >= 0; i--) { while (up.length > 1 && cr(up[up.length - 2], up[up.length - 1], pts[i]) <= 0) up.pop(); up.push(pts[i]); }
+    lo.pop(); up.pop(); return lo.concat(up); }
+  function polyP(c, P, col) { c.beginPath(); P.forEach(function (p, i) { if (i) c.lineTo(p[0], p[1]); else c.moveTo(p[0], p[1]); }); c.closePath(); fill(c, col); }
+  // a hanging stalactite, smooth
+  function drip(c, x, top, len, sw, bend, col) { c.beginPath(); c.moveTo(x - sw, top); c.quadraticCurveTo(x - sw * .25, top + len * .55, x + bend, top + len); c.quadraticCurveTo(x + sw * .45, top + len * .5, x + sw, top); c.closePath(); fill(c, col); }
+
+  // ---- the palette: deep violet rock, teal crystal and water light, magenta fungi
+  var ROCK = ['#0b0918', '#130f26', '#1b1636', '#241d46', '#2e2657', '#3a316b', '#4a4282', '#5d5a9c'];
+  var GEM = ['#1d8f9a', '#45c6c4', '#93f1e6', '#e6fffb']; // shade, body, lit, highlight
+  var CAP = ['#7d2273', '#c93594', '#f06bb8', '#ffc6e7', '#ffe6f4']; // shade, cap, cap lit, gills glow, spots
+  var STEM = ['#e3d6f2', '#aa96cd'];
+
+  // ---- eye-level pieces
+  // a big chunky crystal standing at (x, y): a wide hexagonal body showing three faces, a blunt faceted tip, one highlight edge.
+  // wd wide, ht to the shoulder, leaning `tilt`; its foot is buried, so draw the ground over it
+  function gemV(c, x, y, wd, ht, tilt, pal) {
+    pal = pal || GEM; c.save(); c.translate(x, y); c.rotate(tilt);
+    var a = -wd / 2, b = -wd * .13, d = wd * .22, e = wd / 2, hs = -ht, hc = -ht - wd * .13, tx = wd * .04, tip = -ht - wd * .5, ft = wd * .4;
+    poly(c, [a, ft, e, ft, e, hs, tx, tip, a, hs], pal[0]);           // the whole silhouette, in shade (the right face)
+    poly(c, [a, ft, b, ft, b, hc, a, hs], pal[1]);                    // left face
+    poly(c, [b, ft, d, ft, d, hc, b, hc], pal[2]);                    // front face, facing us and the light
+    poly(c, [a, hs, b, hc, tx, tip], pal[2]);                         // tip facets
+    poly(c, [b, hc, d, hc, tx, tip], pal[3]);
+    poly(c, [d, hc, e, hs, tx, tip], pal[1]);
+    poly(c, [b, ft, b + wd * .05, ft, b + wd * .05, hc + wd * .02, b, hc], pal[3]); // one highlight edge
+    c.restore(); }
+
+  // ---- top-down pieces. The glow at L = [x, y] is the one light: what faces it is lit, shadows fall away from it.
+  function away(L, x, y) { var dx = x - L[0], dy = y - L[1], d = Math.hypot(dx, dy) || 1; return [dx / d, dy / d]; }
+  // a big crystal from straight above: its broad hexagonal top, a blunt tip (a small flat facet in the middle and six sloping facets round it),
+  // the facets facing the light lit, the rest in shade, one bright edge; its shadow thrown away from the light
+  function gemTop(c, x, y, r, rot, L, sh, shadowCol, body) {
+    var u = away(L, x, y), la = Math.atan2(-u[1], -u[0]), V = [], v = [], i, k = .34, ox = -u[0] * r * .17, oy = -u[1] * r * .17;
+    for (i = 0; i < 6; i++) { var a = rot + i / 6 * TAU; V.push([x + Math.cos(a) * r, y + Math.sin(a) * r]); v.push([x + ox + Math.cos(a) * r * k, y + oy + Math.sin(a) * r * k]); }
+    body = body || 0; if (sh) { var S = V.concat(V.map(function (p) { return [p[0] + u[0] * r * (sh + body), p[1] + u[1] * r * (sh + body)]; })); c.globalAlpha = .6; polyP(c, hull(S), shadowCol || ROCK[0]); c.globalAlpha = 1; }
+    if (body) polyP(c, hull(V.concat(V.map(function (p) { return [p[0] + u[0] * r * body, p[1] + u[1] * r * body]; }))), '#17707c'); // the body, going back into the rock, in shade
+    polyP(c, V, GEM[0]);
+    var best = -2, bi = 0;
+    for (i = 0; i < 6; i++) { var mid = rot + (i + .5) / 6 * TAU, lit = Math.cos(mid - la); if (lit > best) { best = lit; bi = i; }
+      polyP(c, [V[i], V[(i + 1) % 6], v[(i + 1) % 6], v[i]], lit > .25 ? GEM[2] : lit > -.45 ? GEM[1] : GEM[0]); }
+    polyP(c, v, GEM[3]);
+    var p0 = V[bi], p1 = V[(bi + 1) % 6], q0 = [lerp(p0[0], v[bi][0], .2), lerp(p0[1], v[bi][1], .2)], q1 = [lerp(p1[0], v[(bi + 1) % 6][0], .2), lerp(p1[1], v[(bi + 1) % 6][1], .2)];
+    polyP(c, [p0, p1, q1, q0], GEM[3]); }
+  // a mushroom cap from straight above: round, lit on the side toward the light, a few pale spots; its shadow falls away from the light
+  function capTop(c, x, y, r, L, sh) {
+    var u = away(L, x, y);
+    if (sh) { c.globalAlpha = .55; disc(c, x + u[0] * r * sh, y + u[1] * r * sh, r * .96, ROCK[0]); c.globalAlpha = 1; }
+    disc(c, x, y, r * 1.06, CAP[3]); // the glowing gills just showing round the rim
+    disc(c, x, y, r, CAP[1]);
+    c.save(); c.beginPath(); c.arc(x, y, r, 0, TAU); c.clip(); disc(c, x + u[0] * r * .55, y + u[1] * r * .55, r * .95, CAP[0]); disc(c, x - u[0] * r * .45, y - u[1] * r * .45, r * .5, CAP[2]); c.restore();
+    disc(c, x + r * .12, y - r * .18, r * .13, CAP[4]); disc(c, x - r * .3, y + r * .22, r * .1, CAP[4]); disc(c, x + r * .3, y + r * .28, r * .08, CAP[4]); }
+
+  // ---- the card and the board scenes
+
+  // a rock pillar joining roof to floor: wide at the top, a waist, wide at the foot; its face toward the light (on the right) lit
+  function pillar(c, x, top, bot, wt, ww, wb, col, lit, band) {
+    var my = lerp(top, bot, .48), k = 2 * ww - (wt + wb) / 2, P = function (dx) { c.beginPath(); c.moveTo(x - wt + dx, top); c.quadraticCurveTo(x - k + dx, my, x - wb + dx, bot); c.lineTo(x + wb + dx, bot); c.quadraticCurveTo(x + k + dx, my, x + wt + dx, top); c.closePath(); };
+    P(0); fill(c, lit); c.save(); P(0); c.clip(); P(-band); fill(c, col); c.restore(); }
+  // a cone of rock standing on the ground, lit down its right side
+  function cone(c, x, y, wd, ht, lean, col, lit) { var t = [x + lean * ht, y - ht];
+    c.beginPath(); c.moveTo(x - wd / 2, y + 2); c.quadraticCurveTo(x - wd * .18, y - ht * .5, t[0], t[1]); c.quadraticCurveTo(x + wd * .2, y - ht * .5, x + wd / 2, y + 2); c.closePath(); fill(c, col);
+    c.beginPath(); c.moveTo(x + wd * .12, y + 2); c.quadraticCurveTo(x + wd * .1, y - ht * .5, t[0], t[1]); c.quadraticCurveTo(x + wd * .2, y - ht * .5, x + wd / 2, y + 2); c.closePath(); fill(c, lit); }
+
+  // a glowing mushroom from the side, finished: a thick stem that curves and tapers, flaring at the foot; a round domed cap whose rim droops a little,
+  // the gills glowing beneath it; shaded on the left, lit on the right toward the crystals, a few pale spots. s = height, lean = tip drift per unit of height, k = cap half-width per unit of height
+  function shroom(c, x, y, s, lean, k) {
+    k = k || .34; var cw = s * k, ch = cw * .82, cx = x + lean * s, cy = y - s + ch * .9, st = cw * .24, sf = st * 1.55, b = lean * s * .5;
+    var stem = function (l) { c.beginPath(); c.moveTo(x - sf * l, y + 1); c.bezierCurveTo(x - st * l * 1.1, y - (y - cy) * .25, x - st * l + b, y - (y - cy) * .65, cx - st * .85 * l, cy + ch * .05); c.lineTo(cx + st * .85, cy + ch * .05);
+      c.bezierCurveTo(x + st + b, y - (y - cy) * .65, x + st * 1.1, y - (y - cy) * .25, x + sf, y + 1); c.closePath(); };
+    stem(1); fill(c, STEM[1]); stem(-.2); fill(c, STEM[0]);
+    oval(c, cx, cy + ch * .06, cw * .78, ch * .13, CAP[3]);
+    var cap = function () { c.beginPath(); c.moveTo(cx - cw, cy + ch * .04); c.bezierCurveTo(cx - cw * 1.02, cy - ch * .7, cx - cw * .55, cy - ch, cx + cw * .04, cy - ch); c.bezierCurveTo(cx + cw * .6, cy - ch, cx + cw * 1.02, cy - ch * .7, cx + cw, cy + ch * .04);
+      c.quadraticCurveTo(cx + cw * .86, cy + ch * .14, cx + cw * .62, cy + ch * .06); c.quadraticCurveTo(cx, cy - ch * .08, cx - cw * .62, cy + ch * .06); c.quadraticCurveTo(cx - cw * .86, cy + ch * .14, cx - cw, cy + ch * .04); c.closePath(); };
+    cap(); fill(c, CAP[1]); c.save(); cap(); c.clip(); oval(c, cx - cw * 1.05, cy - ch * .1, cw * .9, ch * 1.3, CAP[0]); oval(c, cx + cw * .34, cy - ch * .72, cw * .42, ch * .16, CAP[2], .45); c.restore();
+    [[-.18, -.62, .13], [.32, -.42, .1], [-.58, -.3, .08], [.08, -.2, .07], [.66, -.14, .06]].forEach(function (p) { oval(c, cx + cw * p[0], cy + ch * p[1], cw * p[2], cw * p[2] * .78, CAP[4]); }); }
+
+  // a stalagmite from above, lit on the side toward the light, its shadow a long tapering wedge thrown away from it
+  function spikeTop(c, x, y, r, L) {
+    var u = away(L, x, y), px = -u[1], py = u[0], len = r * 3.2;
+    c.globalAlpha = .5; c.beginPath(); c.moveTo(x + px * r * .95, y + py * r * .95); c.quadraticCurveTo(x + u[0] * len * .55 + px * r * .6, y + u[1] * len * .55 + py * r * .6, x + u[0] * len, y + u[1] * len); c.quadraticCurveTo(x + u[0] * len * .55 - px * r * .6, y + u[1] * len * .55 - py * r * .6, x - px * r * .95, y - py * r * .95); c.closePath(); fill(c, '#0c0919'); c.globalAlpha = 1;
+    disc(c, x, y, r, '#2a2452'); c.save(); c.beginPath(); c.arc(x, y, r, 0, TAU); c.clip(); disc(c, x - u[0] * r * .5, y - u[1] * r * .5, r * .92, '#454581'); c.restore();
+    disc(c, x - u[0] * r * .22, y - u[1] * r * .22, r * .45, '#5b609c'); disc(c, x - u[0] * r * .32, y - u[1] * r * .32, r * .2, '#8f9ccb'); }
+
+  /* ---- Luminescent Caverns, the card, seen at eye level: we stand under a giant glowing mushroom on a ledge, its gills lit over us.
+     Past its stem the cave falls away to a still pool; three big crystals rise on its far side to the right, doubled in the water, the haze behind them
+     the palest thing in the cave. Far wall pale, the crystals mid, the ledge and the stalactites hanging nearest darkest ---- */
+  function cardFinal(c, w, h, R) {
+    var m = Math.min(w, h), gx = w * .755, wy = h * .63, i;
+    // the hall: dark up in the vault, a teal haze down at the water; the crystals' light round them in flat steps
+    grad(c, w, h, [[0, '#100c24'], [.24, '#1a1539'], [.44, '#28295c'], [.6, '#32617f']]);
+    c.globalAlpha = .08; [[.6, .5], [.44, .37], [.3, .26]].forEach(function (s) { oval(c, gx, wy - h * .1, w * s[0], h * s[1], '#8ff0e3'); }); c.globalAlpha = 1;
+    // the far wall: a column, soft folds of rock hanging over the pool and lit from below, small stalagmites on the far bank
+    pillar(c, w * .5, -2, wy, w * .09, w * .026, w * .07, '#30306c', '#4a6ca2', w * .018);
+    [[.66, .2, .07, .008], [.8, .25, .08, -.006], [.93, .16, .055, 0]].forEach(function (d) { drip(c, w * d[0] - w * .008, -2, h * d[1], w * d[2], w * d[3], '#4a6ca2'); drip(c, w * d[0], -2, h * d[1] - h * .006, w * d[2], w * d[3], '#2e2d68'); });
+    ground(c, h, F(w, h, [[-.02, .57], [.2, .56], [.36, .59], [.5, .6], [.62, .592], [.8, .6], [1.02, .588]]), '#2a3162');
+    cone(c, w * .575, wy - h * .02, w * .05, h * .1, .03, '#272a5c', '#416596'); cone(c, w * .62, wy - h * .016, w * .034, h * .055, -.06, '#272a5c', '#416596');
+    // where the far bank meets the water, a lip catching the light, brightest toward the crystals
+    c.beginPath(); c.moveTo(0, wy + 1); for (i = 0; i <= 24; i++) { var u = i / 24; c.lineTo(u * w, wy - h * (.003 + .013 * Math.pow(u, 1.6))); } c.lineTo(w, wy + 1); c.closePath(); fill(c, '#53c2bc');
+    // the water: still, lit where the crystals are, the crystals doubled in it, the doubles broken by ripples
+    rect(c, 0, wy, w, h - wy, '#1a4e6b');
+    oval(c, gx - w * .04, wy + h * .075, w * .44, h * .1, '#1f6480'); oval(c, gx - w * .03, wy + h * .055, w * .28, h * .058, '#287a90');
+    var G = [[w * .1, -h * .004, w * .085, h * .1, .32], [-w * .098, h * .004, w * .1, h * .145, -.36], [0, 0, w * .135, h * .27, -.07]];
+    c.save(); c.beginPath(); c.rect(0, wy, w, h); c.clip(); c.translate(0, wy * 2 + h * .035); c.scale(1, -1); c.globalAlpha = .55;
+    G.forEach(function (g) { gemV(c, gx + g[0], wy + g[1], g[2], g[3], g[4], ['#3fb0b4', '#52c4c2', '#6fd9d2', '#8eeae1']); }); c.restore(); c.globalAlpha = 1;
+    [[.075, .0035, .21], [.115, .003, .25], [.175, .0035, .19], [.23, .003, .13]].forEach(function (r) { c.beginPath(); c.ellipse(gx - w * .03, wy + h * r[0], w * r[2], Math.max(.8, h * r[1]), 0, 0, TAU); fill(c, '#1f6480'); });
+    [[.46, .675, .08], [.62, .765, .18], [.93, .7, .06]].forEach(function (g) { oval(c, w * g[0], h * g[1], w * g[2] / 2, Math.max(.7, h * .0045), '#a3f2e8'); });
+    // the crystals' rock: a mound with a lit top, its front a mid violet, a bright line where it meets the water
+    var dx0 = gx - w * .7, IS = F(w, h, [[.53, .662], [.565, .618], [.64, .6], [.76, .602], [.85, .62], [.9, .662], [.72, .676]]).map(function (p) { return [p[0] + dx0, p[1]]; });
+    shape(c, IS, '#64dccf'); shape(c, moved(IS, 0, h * .01), '#3b4f86');
+    G.slice().sort(function (a, b) { return Math.abs(b[4]) - Math.abs(a[4]); }).forEach(function (g) { gemV(c, gx + g[0], wy + g[1], g[2], g[3], g[4]); });
+    var IF = F(w, h, [[.545, .664], [.6, .64], [.7, .634], [.8, .638], [.87, .65], [.905, .668], [.8, .686], [.62, .684]]).map(function (p) { return [p[0] + dx0, p[1]]; });
+    shape(c, IF, '#5fd3c8'); shape(c, moved(IF, 0, h * .009), '#3f4a88'); shape(c, F(w, h, [[.56, .676], [.66, .669], [.8, .673], [.9, .678], [.8, .69], [.62, .69]]).map(function (p) { return [p[0] + dx0, p[1]]; }), '#34397a');
+    c.beginPath(); c.ellipse(w * .725 + dx0, h * .683, w * .182, h * .01, 0, .08, Math.PI - .08); c.lineWidth = Math.max(1, h * .006); c.strokeStyle = '#86e9de'; c.stroke();
+    // nearest on the right: stalactites hanging into the top of the window, their edges toward the light just lit
+    [[.62, .16, .045, .006], [.73, .09, .032, -.004]].forEach(function (d) { drip(c, w * d[0] + w * .005, -2, h * d[1], w * d[2], w * d[3], '#2e6276'); drip(c, w * d[0], -2, h * d[1] - h * .004, w * d[2], w * d[3], '#0b0918'); });
+    // the ledge we stand on: its top lit pink under the great cap, its edge over the pool lit teal, its face dark
+    var LG = F(w, h, [[-.1, 1.2], [-.1, .76], [.06, .748], [.2, .752], [.33, .772], [.43, .81], [.5, .87], [.53, .95], [.52, 1.2]]);
+    shape(c, LG, '#3f9aa2'); shape(c, moved(LG, -w * .01, 0), '#c25aa8'); shape(c, moved(LG, -w * .01, h * .008), '#432a6a');
+    var FACE = F(w, h, [[-.1, 1.2], [-.1, .83], [.12, .825], [.28, .84], [.38, .87], [.45, .92], [.48, 1.2]]); shape(c, FACE, '#1a1433');
+    // the great mushroom: its glow in flat steps, the gills seen from below, the stem, the cap over all
+    var cx = w * .19, cy = h * .27, cw = w * .37, ch = h * .46, ry = h * .07, sx = w * .165, sb = h * .765;
+    c.globalAlpha = .08; [[.5, .3], [.38, .2]].forEach(function (s) { oval(c, cx, cy + h * .1, w * s[0], h * s[1], '#ff9ad6'); }); c.globalAlpha = 1;
+    c.globalAlpha = .3; oval(c, sx + w * .03, sb - h * .004, w * .17, h * .018, '#ff9ad6'); c.globalAlpha = 1;
+    oval(c, cx, cy, cw * .97, ry, '#ffc6e7'); oval(c, cx + w * .01, cy + ry * .12, cw * .55, ry * .55, '#ffe2f2');
+    c.save(); c.beginPath(); c.ellipse(cx, cy, cw * .97, ry, 0, 0, TAU); c.clip(); c.lineCap = 'round'; c.strokeStyle = '#e98cc4'; c.lineWidth = Math.max(.8, w * .004);
+    for (i = 0; i < 13; i++) { var a = .12 + i / 12 * (Math.PI - .24); c.beginPath(); c.moveTo(cx + w * .01, cy - ry * .1); c.quadraticCurveTo(cx + Math.cos(a) * cw * .5, cy + Math.sin(a) * ry * .55 + ry * .1, cx + Math.cos(a) * cw * .97, cy + Math.sin(a) * ry); c.stroke(); } c.restore(); c.lineCap = 'butt';
+    // the stem: a bulb at its foot, a slight S as it rises; lit pink from the gills above, darkening in steps toward the ground, a teal edge toward the pool
+    var stem = function (dx) { var Lp = [], Rp = [], n = 14, j; for (j = 0; j <= n; j++) { var t = j / n, xc = lerp(sx, cx + w * .008, t) - Math.sin(t * Math.PI) * w * .022, yc = lerp(sb, cy + ry * .2, t), hw = w * (.038 + .045 * Math.exp(-Math.pow((t - .05) / .12, 2)) + .006 * t + .014 * Math.pow(t, 8));
+        Lp.push([xc - hw + dx, yc]); Rp.push([xc + hw + dx, yc]); } c.beginPath(); c.moveTo(Lp[0][0], sb + 3); smooth(c, Lp); Rp.reverse(); smooth(c, Rp); c.lineTo(Rp[n][0], sb + 3); c.closePath(); };
+    stem(0); fill(c, '#66b4bf'); stem(-w * .011); fill(c, '#3b2f6c');
+    c.save(); stem(-w * .011); c.clip(); [[.34, .6, '#55448a'], [.25, .4, '#8f78c0'], [.17, .21, '#dcbde8']].forEach(function (s) { oval(c, cx - w * .01, cy, w * s[0], h * s[1], s[2]); }); c.restore();
+    var cap = function () { c.beginPath(); c.moveTo(cx - cw, cy); c.bezierCurveTo(cx - cw * 1.02, cy - ch * .7, cx - cw * .55, cy - ch, cx + cw * .05, cy - ch); c.bezierCurveTo(cx + cw * .62, cy - ch, cx + cw * 1.02, cy - ch * .68, cx + cw, cy); c.ellipse(cx, cy, cw, ry, 0, 0, Math.PI, true); c.closePath(); };
+    cap(); fill(c, CAP[1]); c.save(); cap(); c.clip(); oval(c, cx - cw * .95, cy - ch * .2, cw * .75, ch * 1.1, CAP[0]); oval(c, cx + cw * .42, cy - ch * .55, cw * .34, ch * .1, CAP[2], .5);
+    [[-.15, -.62, .09], [.26, -.4, .075], [.62, -.2, .06], [-.48, -.3, .06], [.05, -.18, .05], [.35, -.08, .04]].forEach(function (p) { oval(c, cx + cw * p[0], cy + ch * p[1], cw * p[2], cw * p[2] * .72, CAP[4]); }); c.restore();
+    c.beginPath(); c.ellipse(cx, cy, cw * .995, ry, 0, Math.PI, 0, true); c.lineWidth = Math.max(1, h * .008); c.strokeStyle = '#ff9bd2'; c.stroke();
+    // little ones at its foot
+    shroom(c, w * .055, h * .757, h * .1, -.16, .36); shroom(c, w * .31, h * .778, h * .15, .14, .34); shroom(c, w * .365, h * .795, h * .08, .26, .38);
+  }
+
+  // a raised mass from above (a bank, an outcrop): its cliff a lit band on the side facing the light, its top `top`
+  function raised(c, P, L, d, lit, top) { var cx = 0, cy = 0; P.forEach(function (p) { cx += p[0]; cy += p[1]; }); cx /= P.length; cy /= P.length; var u = away(L, cx, cy); shape(c, P, lit); var Q = moved(P, u[0] * d, u[1] * d); shape(c, Q, top); return Q; }
+
+  /* ---- Luminescent Caverns, the board, seen from straight above: the cave floor, and off to one side a great geode cracked open in it.
+     Big crystals line its walls, all turned in toward the light welling up out of its heart, and that light lies on the floor round it in flat steps.
+     Across the floor, a bank of glowing moss with a colony of mushrooms on it; stalagmites stand about, their shadows thrown away from the geode ---- */
+  function boardFinal(c, w, h, R) {
+    var m = Math.min(w, h), A = w / h, wide = A > 2, G = [hx(w, h), h * (wide ? .48 : .44)], gr = m * .3, i, k;
+    var mb = wide ? [w * .17, h * .6] : [w * .19, h * .76];
+    rect(c, 0, 0, w, h, '#201a3e');
+    // the floor: broad rounded slabs, a shade apart
+    for (var y = -m * .08, r = 0; y < h + m * .1; y += m * .27, r++) for (var x = -(r % 2) * m * .19 - m * .08; x < w + m * .3; x += m * .38) shape(c, loop(x + m * .19, y + m * .13, m * .17, m * .115, .08, .05, x * .7 + y, 12), '#221c41');
+    // the geode's light on the floor, in steps
+    c.globalAlpha = .12; [2.6, 2.0, 1.58].forEach(function (k2, j) { shape(c, loop(G[0] - gr * .1, G[1], gr * k2 * (wide ? 1.3 : 1.05), gr * k2 * .85, .06, .04, j * 2 + 1, 16), '#6fd8d0'); }); c.globalAlpha = 1;
+    // outcrops of bare rock at the edges: each throws a shadow away from the geode, its cliff toward it lit, its top a mid violet with a ridge or two
+    var OC = wide ? [[.03, .03, .3, .2], [.33, -.03, .34, .16], [.62, .0, .24, .13], [.98, .03, .28, .17], [.43, 1.03, .34, .16], [.72, 1.01, .26, .14], [.97, .99, .3, .19], [.02, 1.0, .22, .14]] : [[.05, .01, .3, .17], [.99, .02, .2, .19], [.97, .99, .26, .19], [.56, 1.05, .26, .12]];
+    var OP = OC.map(function (o, j) { return loop(w * o[0], h * o[1], m * o[2], m * o[3], .09, .06, j * 1.9 + 2, 16); });
+    OP.forEach(function (P) { var cx0 = 0, cy0 = 0; P.forEach(function (p) { cx0 += p[0]; cy0 += p[1]; }); var u = away(G, cx0 / P.length, cy0 / P.length); c.globalAlpha = .6; shape(c, moved(P, u[0] * m * .05, u[1] * m * .05), '#120e25'); c.globalAlpha = 1; });
+    OP.forEach(function (P, j) { var Q = raised(c, P, G, m * .028, '#4a5894', '#2b2552'); c.save(); loopPath(c, Q); c.clip(); var o = OC[j]; shape(c, loop(w * o[0] + m * .03, h * o[1] + m * .02, m * o[2] * .62, m * o[3] * .52, .1, .07, j + 4, 12), '#251f48'); c.restore(); });
+    // stalagmites standing about near the walls
+    (wide ? [[.07, .32, .03], [.11, .25, .022], [.25, .2, .026], [.5, .24, .028], [.54, .3, .02], [.33, .78, .03], [.28, .84, .022], [.6, .8, .026], [.88, .84, .028]] : [[.14, .25, .032], [.21, .19, .024], [.46, .1, .026], [.84, .82, .03], [.78, .88, .022]]).forEach(function (s) { spikeTop(c, w * s[0], h * s[1], m * s[2], G); });
+    // the moss bank: raised, its edge toward the geode lit; glowing moss over its top in two greens, a few cushions of it; mushrooms in three clumps
+    var MB = loop(mb[0], mb[1], m * .3, m * .2, .08, .06, 3, 16), mu = away(G, mb[0], mb[1]);
+    c.globalAlpha = .6; shape(c, moved(MB, mu[0] * m * .05, mu[1] * m * .05), '#120e25'); c.globalAlpha = 1;
+    var top = raised(c, MB, G, m * .028, '#5cc3b2', '#17393f');
+    shape(c, top.map(function (p) { return [lerp(p[0], mb[0], .08), lerp(p[1], mb[1], .1)]; }), '#22625d'); shape(c, loop(mb[0] - m * .04, mb[1] - m * .03, m * .2, m * .11, .1, .07, 5, 14), '#2c7a70');
+    [[-.17, -.06, .045], [-.13, -.1, .03], [.17, .07, .04], [.21, .03, .028], [.0, .13, .035]].forEach(function (q) { var x2 = mb[0] + q[0] * m, y2 = mb[1] + q[1] * m; disc(c, x2, y2, m * q[2], '#2c7a70'); disc(c, x2 - m * q[2] * .25, y2 - m * q[2] * .25, m * q[2] * .62, '#41a08b'); });
+    [[[.0, -.02], [[0, 0, .055], [.07, .035, .032], [-.055, .04, .028], [.03, -.06, .022]]], [[-.17, .07], [[0, 0, .034], [.045, .03, .022], [-.035, .025, .018]]], [[.18, -.07], [[0, 0, .03], [-.04, .025, .02]]]].forEach(function (g) {
+      g[1].map(function (q) { return [mb[0] + (g[0][0] + q[0]) * m, mb[1] + (g[0][1] + q[1]) * m, q[2] * m]; }).sort(function (a, b) { return a[1] - b[1]; }).forEach(function (q) { capTop(c, q[0], q[1], q[2], G, .8); }); });
+    // the geode. Outside: its rim, raised, the slope away from it in shadow, the crest lit from within.
+    // Inside: the walls stepping down toward its heart, which lies off-centre, so the far wall is broad and the near one narrow; the light welling up there
+    var lev = function (k2, off, ph, col) { var P = loop(G[0] - gr * off * .9, G[1] + gr * off * .6, gr * k2 * 1.08, gr * k2 * .86, .06, .04, ph, 18); shape(c, P, col); return P; };
+    c.globalAlpha = .55; shape(c, loop(G[0] + m * .025, G[1] + m * .03, gr * 1.25 * 1.08, gr * 1.25 * .86, .05, .035, 1, 18), '#0e0b1d'); c.globalAlpha = 1;
+    lev(1.24, 0, 1, '#241e4a'); lev(1.13, 0, 1.3, '#4a4286'); lev(1.02, 0, 1.5, '#86e4d8'); lev(.97, .02, 1.5, '#28305f'); lev(.76, .1, 2.2, '#2c4673'); lev(.55, .18, 2.9, '#346b8a');
+    var hc = [G[0] - gr * .24, G[1] + gr * .16];
+    shape(c, loop(hc[0], hc[1], gr * .4, gr * .32, .08, .05, 4, 14), '#4fbfbb'); shape(c, loop(hc[0] - gr * .02, hc[1] - gr * .02, gr * .29, gr * .23, .08, .05, 5, 14), '#91ebe0'); shape(c, loop(hc[0] - gr * .04, hc[1] - gr * .03, gr * .17, gr * .13, .08, .05, 6, 12), '#d8fff8');
+    // the crystals lining it: biggest on the broad far wall, all turned toward the heart, each throwing a shadow back onto the wall
+    var CR = [[-2.5, .8, .062], [-1.75, .84, .078], [-.95, .86, .088], [-.2, .84, .082], [.6, .8, .07], [1.45, .7, .056], [2.4, .66, .05]].map(function (q) { return [G[0] + Math.cos(q[0]) * gr * q[1] * 1.08 - gr * .06, G[1] + Math.sin(q[0]) * gr * q[1] * .86 + gr * .05, m * q[2], q[0]]; });
+    CR.sort(function (p, q) { return p[1] - q[1]; }).forEach(function (q) { gemTop(c, q[0], q[1], q[2], q[3] + .3, hc, .55, '#100d22', .6); });
+  }
+    return { card: cardFinal, board: boardFinal };
+  })();
+  S.terrain_luminescent_caverns = CAV.board;
+
   // ---------- side views, for the card art: the same places seen from eye level (the board halves use the top-down scenes above) ----------
   var P = {};
 
@@ -495,6 +823,65 @@
     c.restore();
   };
 
+
+  /* ---- The Snowy Forest: the last of a winter afternoon. The sun sits low in a gap in the trees and throws their shadows long across the snow toward us;
+     a trodden trail bends out of the foreground into that gap; a big snow-heavy fir stands close on the left ---- */
+  P.terrain_snowy_forest = function (c, w, h, R) {
+    var m = Math.min(w, h), A = w / h, hz = h * .5, sx = w * (A > 2 ? .58 : .6), i, j;
+    bands(c, w, h, [[.14, '#6d7fb3'], [.28, '#9298c6'], [.4, '#c3adc6'], [.49, '#efc6b6']]);
+    // the sun, low in the gap: stepped halo rather than a glow
+    c.globalAlpha = .14; disc(c, sx, hz - m * .025, m * .2, '#ffe2c6'); c.globalAlpha = .22; disc(c, sx, hz - m * .025, m * .12, '#ffe8d2'); c.globalAlpha = 1; disc(c, sx, hz - m * .025, m * .05, '#fff6e8');
+    // far hills, then the far tree line in uneven clumps, left open where the sun is
+    land(c, w, h, [[-.02, .5], [.12, .465], [.28, .485], [.44, .46], [.7, .49], [.86, .455], [1.02, .48]], '#bba7c3');
+    var FAR = ['#9a8fb5', '#9086ad', '#cdbccb', '#c1b2c6', '#7a6f90'];
+    [[-.02, .17, 10], [.24, .36, 4], [.68, .76, 4], [.82, 1.03, 9]].forEach(function (g) { for (j = 0; j < g[2]; j++) { var u = (j + R() * .8) / g[2], fh = m * (.05 + R() * .05) * (1 - Math.abs(u - .5) * .7); fir(c, w * lerp(g[0], g[1], u), hz + m * .012, fh, fh * .5, (R() - .5) * .08, R, FAR, 4); } });
+    land(c, w, h, [[-.02, .51], [.3, .515], [.6, .503], [1.02, .515]], '#e0cbd1');
+    // the middle trees in two clumps either side of the gap, and their shadows running out from the sun's foot toward us
+    var mid = [], MID = ['#545b88', '#454b76', '#f0e1de', '#b8b5d0', '#3b3550'];
+    [[.15, .35, 7, .6], [.71, .97, 6, .58]].forEach(function (g) { for (j = 0; j < g[2]; j++) mid.push([w * lerp(g[0], g[1], (j + R() * .7) / g[2]), h * (g[3] + R() * .05), m * (.13 + R() * .13)]); });
+    mid.forEach(function (t) { var dx = t[0] - sx, dy = t[1] - hz, d = Math.hypot(dx, dy) || 1, L = m * .35 + t[2] * 1.6; c.globalAlpha = .45; poly(c, [t[0] - t[2] * .07, t[1], t[0] + t[2] * .07, t[1], t[0] + dx / d * L + t[2] * .2 * dy / d, t[1] + dy / d * L + t[2] * .1, t[0] + dx / d * L - t[2] * .2 * dy / d, t[1] + dy / d * L - t[2] * .05], '#9fa4cc'); c.globalAlpha = 1; });
+    mid.sort(function (a, b) { return a[1] - b[1]; }).forEach(function (t) { fir(c, t[0], t[1], t[2], t[2] * (.4 + R() * .16), (R() - .5) * .08, R, MID); });
+    // the near snow, rising into drifts, their shadowed sides blue
+    land(c, w, h, [[-.02, .67], [.2, .685], [.42, .655], [.62, .68], [.85, .645], [1.02, .66]], '#eadbdc', '#f6ece7', m * .012);
+    hills(c, w, h, h * .82, m * .42, .14, '#f6ece7', R, '#c7c6de');
+    // the trail: a narrow trodden groove winding in from the bottom right corner and away over the rise toward the trees on the right; its near wall in shadow, soft footprint dents along it
+    var tr = function (t) { var p = qpath([w * .97, h * 1.04], [w * .6, h * .87], [w * .76, h * .668])(t); return [p[0] + Math.sin(t * 7) * m * .012 * (1 - t), p[1]]; }, tw = function (t) { return m * (.026 * Math.pow(1 - t, 1.4) + .0012); };
+    strip(c, function (t) { var p = tr(t); return [p[0], p[1] + m * .005 * (1 - t)]; }, tw, '#babbd6', 50); strip(c, tr, function (t) { return tw(t) * .68; }, '#d8d2e2', 50);
+    for (i = 0; i < 11; i++) { var t = .05 + i * .075, p = tr(t), s = tw(t) * .55; oval(c, p[0] + (i % 2 ? 1 : -1) * s * .45, p[1], s * .55, s * .3, '#c5c4dc'); }
+    // the near firs: a big one framing the left, a younger one in front of it, a sapling by the trail; blue shadow pooled at their feet
+    var NEAR = ['#2e3459', '#23284a', '#f8efea', '#bdbcd8', '#2a2235'], n1 = w * (A > 2 ? .08 : .1), n2 = w * (A > 2 ? .24 : .29);
+    oval(c, n1 + m * .1, h * .985, m * .3, m * .035, '#c3c2db'); oval(c, n2 + m * .06, h * .925, m * .16, m * .02, '#c3c2db');
+    fir(c, n1, h, m * 1.08, m * .52, -.025, R, NEAR, 8); fir(c, n2, h * .93, m * .5, m * .25, .04, R, NEAR, 6); fir(c, w * .9, h * .86, m * .18, m * .09, -.06, R, NEAR, 5);
+    // a few big soft flakes drifting past
+    [[.42, .2, .006], [.53, .34, .0045], [.77, .16, .0055], [.36, .44, .004], [.86, .4, .007], [.66, .27, .0035], [.48, .1, .004]].forEach(function (f) { disc(c, w * f[0], h * f[1], m * f[2], '#ffffff'); });
+  };
+
+  /* ---- The Deep Void: a lone islet with one bare tree hangs in an enormous dark. Bands of nebula mist sweep past it toward a deeper dark up to the right,
+     star dust caught along them, and a thin stream of the islet's stones is already being drawn that way ---- */
+  P.terrain_deep_void = function (c, w, h, R) {
+    var m = Math.min(w, h), A = w / h, ex = w * (A > 2 ? .76 : .74), ey = h * .34, i, k;
+    bands(c, w, h, [[.4, '#04050d'], [.8, '#070918'], [1, '#0b0e20']]);
+    for (i = 0; i < Math.round(w * h / 3000); i++) disc(c, R() * w, R() * h, .35 + R() * .45, '#465473');
+    // the bands: broad near the left and bottom, narrowing toward the eye, each with a faint lit edge; star dust thick along them
+    var B = [[-.1, .12, .3, -.06, m * .2, '#0d152c', '#162443', '#22375c'], [-.12, .55, .3, .72, m * .32, '#151430', '#211f41', '#34305e'], [.12, 1.12, .62, .92, m * .38, '#0f1c36', '#18294a', '#263d65'], [1.12, .92, 1.02, .5, m * .2, '#0e1830', '#172744', '#22385c'], [1.1, -.02, .84, .02, m * .12, '#0c1429', '#152240', '#203456']];
+    B.forEach(function (b, j) { var path = qpath([w * b[0], h * b[1]], [w * b[2], h * b[3]], [ex, ey]), nrm = function (t) { var p = path(t), q = path(Math.min(1, t + .01)), dx = q[0] - p[0], dy = q[1] - p[1], d = Math.hypot(dx, dy) || 1; return [p, -dy / d, dx / d]; };
+      var th = function (t) { return b[4] * Math.pow(1 - t, 1.15) * (.78 + .22 * Math.sin(t * 8 + j * 1.7)); };
+      mist(c, path, b[4], [b[5], b[6], b[7]], R, 100);
+      for (k = 0; k < Math.round(w * h / 5000); k++) { var t = Math.pow(R(), .85) * .95, n = nrm(t), off = (R() + R() - 1) * th(t) * .5; disc(c, n[0][0] + n[1] * off, n[0][1] + n[2] * off, R() < .07 ? m * .005 + .6 : .4 + R() * .9, R() < .25 ? '#d8c7de' : R() < .6 ? '#a9b8d6' : '#6d7fa6'); } });
+    // the eye: the darkest place everything bends toward, a faint broken ring round it
+    disc(c, ex, ey, m * .028, '#030409'); c.lineCap = 'round'; c.lineWidth = Math.max(1, m * .004); c.strokeStyle = '#33476b'; c.globalAlpha = .75; c.beginPath(); c.arc(ex, ey, m * .065, 2.6, 4.9); c.stroke(); c.globalAlpha = .4; c.beginPath(); c.arc(ex, ey, m * .1, 5.4, 7.3); c.stroke(); c.globalAlpha = 1; c.lineCap = 'butt';
+    // the stream of stones and dust leaving the islet for the eye, smaller as they go
+    var ix = w * (A > 2 ? .24 : .28), iy = h * .55, is = m * .14, st = qpath([ix + is * .9, iy + is * .25], [w * .55, h * .58], [ex - m * .04, ey + m * .02]);
+    for (k = 0; k < 8; k++) { var u = (k + .4) / 8, q = st(u); shard(c, q[0] + Math.sin(k * 2.3) * m * .015, q[1] + Math.cos(k * 1.9) * m * .015, m * (.024 * Math.pow(1 - u, 1.2) + .004), k + 1, '#4a5373', '#1f2438'); }
+    for (k = 0; k < 40; k++) { var u2 = R(), q2 = st(u2); disc(c, q2[0] + (R() - .5) * m * .04 * (1 - u2), q2[1] + (R() - .5) * m * .04 * (1 - u2), .4 + R() * .7, '#8a97b6'); }
+    isletV(c, ix, iy, is, ISLE_V);
+    // a far stone or two, and a great dark rock close by in the corner, out of the light
+    shard(c, w * .52, h * .2, m * .012, 2, '#3a4260', '#191d2f'); shard(c, w * .12, h * .2, m * .02, 4, '#3a4260', '#191d2f');
+    jag(c, w * 1.02, h * .86, m * .3, m * .24, 11, .14, 2); fill(c, '#0f1322'); c.save(); jag(c, w * 1.02, h * .86, m * .3, m * .24, 11, .14, 2); c.clip(); jag(c, w * 1.05, h * .9, m * .3, m * .24, 11, .14, 2); fill(c, '#06070e'); c.restore();
+  };
+
+
+  P.terrain_luminescent_caverns = CAV.card;
 
   window.TZScenes = { ids: Object.keys(S), has: function (id) { return !!S[id]; }, paint: function (ctx, id, w, h, view) { var f = (view === 'card' && P[id]) || S[id]; /* view 'card': the side view, where there is one */ if (!f) return; var s = 0; for (var i = 0; i < id.length; i++) s = s * 31 + id.charCodeAt(i) | 0;
     ctx.save(); f(ctx, w, h, rng(s)); ctx.restore(); } };

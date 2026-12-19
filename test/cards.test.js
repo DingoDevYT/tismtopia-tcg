@@ -170,6 +170,14 @@ function mechanics() {
   g = startOf1M('terrain_genesis', null, [F('t_wall')]); ok(g.players[1].goof === 1, 'The Genesis: nothing without a Star');
   g = startOf1('terrain_rainy_shelter', 'terrain_genesis'); ok(g.players[1].bore === 4, 'Rainy Shelter clash: Boredom -1 at the start of your turn');
   g = startOf1M('terrain_server_room', 'terrain_genesis', [F('jegg_u2')]); ok(g.actions === 2, 'Server Room clash: no extra Action');
+  // the general Terrains: no archetype, and no clash key means the same effect in a Clash
+  g = fresh(); g.players[1].terrain = 'terrain_snowy_forest'; g.players[1].field = [F('t_wall')]; ok(statsOf(g, 1, g.players[1].field[0]).bonus === 1, 'Snowy Forest: +1 power for any Character');
+  g.players[0].terrain = 'terrain_genesis'; ok(statsOf(g, 1, g.players[1].field[0]).bonus === 1, 'Snowy Forest: the same in a Clash');
+  const base1 = startOf1(null), hand1 = h => h.players[1].hand.length;
+  ok(hand1(startOf1('terrain_luminescent_caverns')) === hand1(base1) + 1, 'Luminescent Caverns: draw a card at the start of your turn');
+  ok(hand1(startOf1('terrain_luminescent_caverns', 'terrain_genesis')) === hand1(base1) + 1, 'Luminescent Caverns: the same in a Clash');
+  g = startOf1('terrain_deep_void'); ok(g.players[1].goof === base1.players[1].goof && g.players[0].bore === base1.players[0].bore, 'The Deep Void: nothing on its own');
+  g = startOf1('terrain_deep_void', 'terrain_genesis'); ok(g.players[1].goof === base1.players[1].goof + 1 && g.players[0].bore === base1.players[0].bore + 1, 'The Deep Void clash: +1 Creativity, opponent +1 Boredom');
   g = fresh(); g.players[0].field = [F('scrunge_custard'), F('scrunge_snoob')]; ok(statsOf(g, 0, g.players[0].field[0]).bonus === 1, 'Custard: Snoob counts as another Yummy');
   g.players[0].field = [F('scrunge_custard'), F('scrunge_bobby')]; ok(statsOf(g, 0, g.players[0].field[0]).bonus === 1, 'Custard: Bobby counts as another Yummy');
   g.players[0].field = [F('scrunge_custard'), F('jangle_grim')]; ok(statsOf(g, 0, g.players[0].field[0]).bonus === 0, 'Custard: a non-Yummy does not count');

@@ -15,6 +15,9 @@ const TerrainFX = (() => {
     terrain_overgrown_fields: { fx: 'grass', a: '#6f9443', b: '#d9c27a', c: '#f2c94c', t1: '#f1e4ba', t2: '#6d8d42' },
     terrain_genesis: { fx: 'stars', a: '#e7a8ff', b: '#ffe7fa', c: '#ffffff', t1: '#191540', t2: '#0b0a23' },
     terrain_darkside_moon: { fx: 'eclipse', a: '#d8cfea', b: '#fff3d6', c: '#e9e6f5', t1: '#0d0d1a', t2: '#05050c' },
+    terrain_snowy_forest: { fx: 'snow', a: '#ffffff', b: '#cfe0f2', c: '#eef4fb', t1: '#c9b2c8', t2: '#2e3459' },
+    terrain_luminescent_caverns: { fx: 'spores', a: '#5fe3d6', b: '#ff7acb', c: '#3e9e86', t1: '#1f5262', t2: '#0d0a1c' },
+    terrain_deep_void: { fx: 'mist', a: '#6d86c0', b: '#34305e', c: '#24365a', t1: '#0b0e20', t2: '#04050d' },
   };
   const TAU = Math.PI * 2, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
   const fract = v => v - Math.floor(v), hash = n => fract(Math.sin(n * 127.1 + 311.7) * 43758.5453);
@@ -282,6 +285,39 @@ void main() {
         for (let k = 0; k < 14; k++) { const p = g.at(s0 - dir * k * 4); glow(c, p.x, p.y, 6 - k * .3, 6 - k * .3, k ? col : '#ffffff', (1 - k / 14) * .95); } }
       const ph = fract(t / 4.5); if (ph < .5) { const k = ph / .5, y = R.y + k * R.h, gr = c.createLinearGradient(0, y - 40, 0, y); gr.addColorStop(0, rgba(T.a, 0)); gr.addColorStop(1, rgba(T.a, .26 * Math.sin(k * Math.PI)));
         c.fillStyle = gr; c.fillRect(R.x, y - 40, R.w, 40); c.fillStyle = rgba('#ffffff', .45 * Math.sin(k * Math.PI)); c.fillRect(R.x, y - .5, R.w, 1); }
+      c.globalCompositeOperation = 'source-over';
+    },
+    snow(c, g, t, T) { // flakes drift in off every edge, slow, swaying as they fall; a soft lip of snow lies round the border, frost glints winking along it
+      c.fillStyle = '#ffffff';
+      for (let i = 0, n = Math.round(g.L / 26); i < n; i++) { const k = fract(t * (.05 + hash(i + 2) * .05) + hash(i)), p = g.at(hash(i + 1) * g.L + t * 12 * (hash(i + 3) - .5)), d = 6 + k * 140, sw = Math.sin(t * 1.3 + i) * 10 * k;
+        c.globalAlpha = Math.sin(k * Math.PI) * .85; c.beginPath(); c.arc(p.x + p.nx * d - p.ny * sw, p.y + p.ny * d + p.nx * sw, 1.2 + hash(i + 4) * 2.4, 0, TAU); c.fill(); }
+      c.globalAlpha = 1; edgeGlow(c, g, T.a, .3, 2);
+      for (let pass = 0; pass < 2; pass++) along(g, 14, (p, i, s) => { const r = 8 + 3 * Math.sin(s * .07) + 2 * hash(i), d = 4 + Math.sin(s * .05) * 2, o = pass ? 0 : 3; // the heap's shade, a little inward, then the heap
+        c.fillStyle = pass ? '#f6f9fd' : 'rgba(150,170,205,.55)'; c.beginPath(); c.arc(p.x + p.nx * (d + o), p.y + p.ny * (d + o), r, 0, TAU); c.fill(); });
+      c.globalCompositeOperation = 'lighter';
+      for (let i = 0, n = Math.round(g.L / 50); i < n; i++) { const p = g.at(hash(i + 30) * g.L), d = 4 + hash(i + 31) * 10, a = Math.max(0, Math.sin(t * (1 + hash(i + 32) * 1.5) + i * 3)) ** 6;
+        glow(c, p.x + p.nx * d, p.y + p.ny * d, 6, 6, '#e8f6ff', a * .9); }
+      c.globalCompositeOperation = 'source-over';
+    },
+    spores(c, g, t, T) { // glowing moss rims the border, its light breathing slowly, and spores rise off it, mostly teal, some pink, drifting inward
+      const br = .5 + .5 * Math.sin(t * 1.1);
+      edgeGlow(c, g, T.a, .25 + .2 * br, 3);
+      c.lineCap = 'round'; c.strokeStyle = rgba(T.c, .55); c.lineWidth = 5; ring(c, g, 6, s => Math.sin(s * .05 + t * .8) * 2); c.stroke();
+      c.globalCompositeOperation = 'lighter';
+      along(g, 90, (p, i) => glow(c, p.x + p.nx * 8, p.y + p.ny * 8, 26, 26, i % 4 ? T.a : T.b, (.3 + .5 * (.5 + .5 * Math.sin(t * .9 + i * 1.7))) * .5));
+      for (let i = 0, n = Math.round(g.L / 24); i < n; i++) { const k = fract(t * (.06 + hash(i + 2) * .07) + hash(i)), p = g.at(hash(i + 1) * g.L), d = 8 + k * 150, side = Math.sin(t * 1.4 + i) * 12 * k, a = Math.sin(k * Math.PI);
+        const x = p.x + p.nx * d - p.ny * side, y = p.y + p.ny * d + p.nx * side; glow(c, x, y, 7, 7, hash(i + 5) < .7 ? T.a : T.b, a * .8); c.globalAlpha = a * .9; c.fillStyle = '#ffffff'; c.fillRect(x - .8, y - .8, 1.6, 1.6); c.globalAlpha = 1; }
+      c.globalCompositeOperation = 'source-over';
+    },
+    mist(c, g, t, T) { // the dark presses in at the edge, slow wisps of mist drift round the border, and a little star dust is drawn in toward the middle
+      edgeGlow(c, g, '#0a0f1c', .8, 6, 4);
+      for (let k = 0; k < 5; k++) { const dir = k % 2 ? 1 : -1, head = hash(k + 11) * g.L + dir * t * (22 + k * 6), len = 520, n = 44, pts = [];
+        for (let i = 0; i <= n; i++) { const u = i / n, sp = head - dir * u * len, p = g.at(sp), d = 14 + Math.sin(sp * .012 + t * .5 + k) * 8 + k * 6, wd = (10 + k * 3) * Math.sin(Math.PI * u); pts.push([p.x + p.nx * d, p.y + p.ny * d, p.nx * wd, p.ny * wd]); }
+        c.beginPath(); pts.forEach(q => c.lineTo(q[0] + q[2], q[1] + q[3])); for (let i = pts.length - 1; i >= 0; i--) c.lineTo(pts[i][0] - pts[i][2], pts[i][1] - pts[i][3]); c.closePath();
+        c.fillStyle = rgba(k % 2 ? T.c : T.b, .5); c.fill(); }
+      c.globalCompositeOperation = 'lighter';
+      for (let i = 0, n = Math.round(g.L / 34); i < n; i++) { const k = fract(t * (.03 + hash(i + 2) * .04) + hash(i)), p = g.at(hash(i + 1) * g.L), d = 6 + k * 110;
+        glow(c, p.x + p.nx * d, p.y + p.ny * d, 2.6, 2.6, hash(i + 3) < .3 ? '#d8c7de' : '#a9b8d6', Math.sin(k * Math.PI) * .7); }
       c.globalCompositeOperation = 'source-over';
     },
   };

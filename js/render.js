@@ -101,7 +101,7 @@ const nameEm = s => {
 const TRIG = /^((?:Start of your (?:opponent’s )?turn)|When one of your [A-Z][\w ]*? attacks|Whenever you gain Creativity)(:|,)?\s*/i;
 const tfmt = s => { s = s.trim().replace(/^./, ch => ch.toUpperCase()); const m = s.match(TRIG); let head = '';
   if (m) { head = `<i class="kw">${m[1].replace(/^./, ch => ch.toUpperCase())}${m[2] || ':'}</i> `; s = s.slice(m[0].length); if (m[2] !== ',') s = s.replace(/^./, ch => ch.toUpperCase()); }
-  return head + s.replace(/([+−-]\d+ (?:Actions?|Boredom|Creativity|armour|power)|\d+ (?:more|less)(?: to play)?|draw a card|flip a coin|steal \d+ Creativity|heal \d+ HP)/g, '<b>$1</b>'); };
+  return head + s.replace(/([+−-]\d+ (?:Actions?|Boredom|Creativity|armour|power)|\d+ (?:more|less)(?: to play)?|[Dd]raw a card|flip a coin|steal \d+ Creativity|heal \d+ HP)/g, '<b>$1</b>'); };
 const terrainNameFs = () => Math.min(8.6, 70 / Math.max(...CARDS.filter(t => t.type === 'terrain').map(t => nameEm(t.name)))).toFixed(2);
 function renderTerrain(c, cls, o, fin, layers) {
   const [t1, t2, deep] = c.tint || ['#eef3d6', '#6f9046', '#2c3d1a'], [eff, cl = ''] = c.text.split(/\s*Clash:\s*/);

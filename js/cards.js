@@ -116,6 +116,14 @@ CARDS.push(
   { id: 'terrain_darkside_moon', type: 'terrain', name: 'Darkside of the Moon', cost: 4, rarity: 'R', attackIf: 'Night', onAttack: [['goof', 'opp', -1], ['goof', 'me', 1]], tint: ['#e8e0ca', '#2a2a3c', '#0b0b12'],
     clash: { mod: { def: 1, if: 'Night' } },
     text: 'When one of your Night Characters attacks: steal 1 Creativity. Clash: your Characters get +1 armour while you have a Night Character on the field.' },
+  // Three general Terrains (Dec 2026): no archetype, Tismtopia biomes the OCs could live in. No clash key = the same effect in a Clash.
+  { id: 'terrain_snowy_forest', type: 'terrain', name: 'Snowy Forest', cost: 4, rarity: 'R', mod: { atk: 1 }, tint: ['#eef3fb', '#4a6788', '#152231'],
+    text: 'Your attacks get +1 power.' },
+  { id: 'terrain_luminescent_caverns', type: 'terrain', name: 'Luminescent Caverns', cost: 4, rarity: 'R', onTurnStart: [['draw', 'me', 1]], tint: ['#d9fff9', '#3b2b70', '#0d0a1c'],
+    text: 'Start of your turn: draw a card.' },
+  { id: 'terrain_deep_void', type: 'terrain', name: 'The Deep Void', cost: 3, rarity: 'R', tint: ['#c9d7ea', '#1d2d46', '#04070d'], // nothing alone: it only bites in a Clash
+    clash: { onTurnStart: [['goof', 'me', 1], ['bore', 'opp', 1]] },
+    text: 'No effect on its own. Clash: start of your turn: +1 Creativity and opponent +1 Boredom.' },
 );
 // Every starter deck gets its Captain's Terrain, 2 copies in place of its 2 Hidden Blades.
 const STARTER_TERRAIN = { captain_xee: 'terrain_genesis', captain_snazzyrhyno: 'terrain_rainy_shelter', captain_rotgrease: 'terrain_darkside_moon' };
